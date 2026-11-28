@@ -202,7 +202,52 @@ IF @text = 'P1234567' PRINT 'PASS  UNMASK restores the real value for the securi
 ELSE PRINT 'FAIL  UNMASK did not work: ' + @text;
 
 PRINT '';
-PRINT '=== 9. Platform state ==================================================';
+PRINT '=== 9. Report Figure 2: the remaining rights ===========================';
+BEGIN TRANSACTION;
+EXECUTE AS USER = 'demo_hr';
+BEGIN TRY
+    EXEC Workforce.usp_UpdateStaffContact @EmployeeID = 1, @PhoneNumber = '+352 0000 0000';
+    PRINT 'PASS  HR updates a staff contact through the procedure';
+END TRY
+BEGIN CATCH
+    PRINT 'FAIL  HR staff contact update: ' + ERROR_MESSAGE();
+END CATCH
+REVERT;
+ROLLBACK TRANSACTION;
+
+EXECUTE AS USER = 'demo_hr';
+BEGIN TRY
+    UPDATE Personal.Person SET PhoneNumber = 'x' WHERE PersonID = 1;
+    PRINT 'FAIL  HR can update Person directly';
+END TRY
+BEGIN CATCH
+    PRINT 'PASS  HR cannot update Person directly (procedure only)';
+END CATCH
+REVERT;
+
+EXECUTE AS USER = 'demo_security';
+SET @actual = (SELECT COUNT(*) FROM Operational.Flight);
+REVERT;
+IF @actual = 12 PRINT 'PASS  security officer reads all 12 flights'
+ELSE PRINT 'FAIL  security officer reads ' + CAST(@actual AS VARCHAR(10)) + ' flights';
+
+CREATE TABLE #audit (event_time DATETIME2(7), LoginName SYSNAME, action_id VARCHAR(4),
+                     succeeded BIT, ObjectName SYSNAME, Statement NVARCHAR(200));
+EXECUTE AS LOGIN = 'demo_dba';
+BEGIN TRY
+    INSERT INTO #audit EXEC master.dbo.usp_ReadAuditTrail @Top = 5;
+    SET @actual = (SELECT COUNT(*) FROM #audit);
+    IF @actual > 0 PRINT 'PASS  DBA reads the audit trail through the procedure'
+    ELSE PRINT 'FAIL  DBA audit trail returned no rows';
+END TRY
+BEGIN CATCH
+    PRINT 'FAIL  DBA audit trail: ' + ERROR_MESSAGE();
+END CATCH
+REVERT;
+DROP TABLE #audit;
+
+PRINT '';
+PRINT '=== 10. Platform state =================================================';
 SELECT COUNT(*) AS TablesInFiveSchemas
 FROM sys.tables
 WHERE schema_id IN (SCHEMA_ID('Personal'), SCHEMA_ID('Operational'),

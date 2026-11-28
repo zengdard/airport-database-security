@@ -135,6 +135,7 @@ GO
 /* ---------------------- GRANTS: SECURITY OFFICER ------------------------- */
 GRANT SELECT ON Personal.Person     TO role_security_officer;
 GRANT SELECT ON Personal.Passport   TO role_security_officer;
+GRANT SELECT ON Operational.Flight  TO role_security_officer;
 GRANT UNMASK TO role_security_officer;
 GRANT SELECT, INSERT, UPDATE ON Security.BanList TO role_security_officer;
 GRANT SELECT ON Operational.vw_FlightManifest    TO role_security_officer;
@@ -147,6 +148,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::Workforce TO role_hr_manager;
 GRANT SELECT ON Personal.Person TO role_hr_manager;
 GRANT UNMASK TO role_hr_manager;
 GRANT EXECUTE ON Workforce.usp_RaiseSalary TO role_hr_manager;
+GRANT EXECUTE ON Workforce.usp_UpdateStaffContact TO role_hr_manager;
 DENY SELECT ON Personal.Passport TO role_hr_manager;
 GO
 
@@ -172,6 +174,52 @@ DENY SELECT ON Commercial.Passenger TO role_dba;
 DENY SELECT ON Commercial.Ticket    TO role_dba;
 DENY SELECT ON Workforce.Employee   TO role_dba;
 DENY SELECT ON Security.BanList     TO role_dba;
+GO
+
+/* ------------------- AUDIT TRAIL ACCESS FOR THE DBA ---------------------- */
+/* sys.fn_get_audit_file requires CONTROL SERVER. The trail is exposed by a
+   signed procedure in master: a certificate login carries CONTROL SERVER, the
+   signature lends that permission to this one module only, and the DBA login
+   receives EXECUTE on it. No other server permission is granted. */
+USE master;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.symmetric_keys WHERE name = '##MS_DatabaseMasterKey##')
+    CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Airport#2026!TDE';
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.certificates WHERE name = 'AuditReaderCert')
+    CREATE CERTIFICATE AuditReaderCert WITH SUBJECT = 'Reads the server audit trail for the DBA role';
+GO
+IF OBJECT_ID('dbo.usp_ReadAuditTrail') IS NOT NULL
+    DROP PROCEDURE dbo.usp_ReadAuditTrail;
+GO
+CREATE PROCEDURE dbo.usp_ReadAuditTrail
+    @Top INT = 50
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF @Top IS NULL OR @Top <= 0 SET @Top = 50;
+
+    SELECT TOP (@Top)
+           event_time,
+           server_principal_name AS LoginName,
+           action_id,
+           succeeded,
+           object_name AS ObjectName,
+           LEFT(statement, 200) AS Statement
+    FROM sys.fn_get_audit_file('/var/opt/mssql/data/AirportAudit*.sqlaudit', DEFAULT, DEFAULT)
+    ORDER BY event_time DESC;
+END
+GO
+ADD SIGNATURE TO dbo.usp_ReadAuditTrail BY CERTIFICATE AuditReaderCert;
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = 'AuditReaderLogin')
+    CREATE LOGIN AuditReaderLogin FROM CERTIFICATE AuditReaderCert;
+GRANT CONTROL SERVER TO AuditReaderLogin;
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'demo_dba')
+    CREATE USER demo_dba FOR LOGIN demo_dba;
+GRANT EXECUTE ON dbo.usp_ReadAuditTrail TO demo_dba;
+GO
+
+USE AirportDB;
 GO
 
 /* ------------------------------ MASKING ---------------------------------- */

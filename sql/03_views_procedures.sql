@@ -250,6 +250,32 @@ BEGIN
 END
 GO
 
+CREATE OR ALTER PROCEDURE Workforce.usp_UpdateStaffContact
+    @EmployeeID  INT,
+    @PhoneNumber VARCHAR(30)   = NULL,
+    @Email       NVARCHAR(254) = NULL,
+    @Address     NVARCHAR(255) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF IS_ROLEMEMBER('role_hr_manager') <> 1
+        THROW 51070, 'Only an HR manager can update staff contact data.', 1;
+
+    /* The procedure only reaches Person through Employee: a passenger has no
+       EmployeeID, so HR cannot use it to touch a passenger record. */
+    IF NOT EXISTS (SELECT 1 FROM Workforce.Employee WHERE EmployeeID = @EmployeeID)
+        THROW 51071, 'Employee not found.', 1;
+
+    UPDATE p
+    SET p.PhoneNumber        = COALESCE(@PhoneNumber, p.PhoneNumber),
+        p.Email              = COALESCE(@Email, p.Email),
+        p.ResidentialAddress = COALESCE(@Address, p.ResidentialAddress)
+    FROM Personal.Person AS p
+    JOIN Workforce.Employee AS e ON e.PersonID = p.PersonID
+    WHERE e.EmployeeID = @EmployeeID;
+END
+GO
+
 CREATE OR ALTER PROCEDURE Workforce.usp_RaiseSalary
     @EmployeeID INT,
     @NewSalary  DECIMAL(12,2)

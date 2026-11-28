@@ -4,9 +4,9 @@
 | Part | Speaker | Time | Slides |
 |---|---|---|---|
 | Context & scope | Speaker 1 | 0:00 – 3:40 | 1–5 |
-| The conceptual model | Speaker 2 | 3:40 – 8:35 | 6–9 |
-| Who can do what | Speaker 3 | 8:35 – 11:40 | 10–12 |
-| Technology & next steps | Speaker 4 | 11:40 – 15:00 | 13–17 |
+| The conceptual model | Speaker 2 | 3:40 – 8:35 | 6–11 |
+| Who can do what | Speaker 3 | 8:35 – 11:40 | 12–15 |
+| Technology & next steps | Speaker 4 | 11:40 – 15:00 | 16–20 |
 
 _Replace `[Speaker 4]` on the title slide with the fourth presenter's name._
 
@@ -111,7 +111,39 @@ The audit log completes the picture. It is filled by the system and records acce
 
 ---
 
-### Slide 09 — Reading the diagram in both directions
+### Slide 09 — The entity-relationship diagram (Part 1 report)
+
+[SPEAKER 2 · 6:55]
+This is Figure 1 of our Part 1 report: the complete entity-relationship diagram, and the reference picture for the rest of the talk.
+
+Nineteen entities in five colour-coded groups. Personal in green, Operational in blue, Commercial in pink, Security in red and Workforce in orange. Every box lists its attributes, with PK and FK marked.
+
+The notation is crow's foot: the symbol at each end tells you whether the relationship is exactly one, zero or one, or zero or many. The two circles add inheritance: o means overlapping, a person can be a passenger and an employee; d means disjoint, an employee is either ground or air staff.
+
+Three things are worth pointing at. A route has two relationships to Airport, origin and destination. Ticket resolves the many-to-many between passengers and flights, and Crew member does the same for flights and air employees. And every relationship is non-identifying: the foreign key is never part of the primary key.
+
+The diagram is conceptual, so it uses names such as ID_person. In the implementation those become PersonID, FlightID and so on; the next slide zooms in on the tables that the access-control rules rely on.
+
+---
+
+### Slide 10 — Workforce, security and access tables
+
+[SPEAKER 2 · 7:15]
+The second half of the model is the workforce and the security side.
+
+Employee is the hub: one person has at most one employee record. GroundEmployee and AirEmployee are the two disjoint subtypes, and AirEmployee is what CrewMember points to, which is how a pilot ends up on a flight without duplicating the person.
+
+Department belongs to a terminal, and every licence is attached to an employee through EmployeeLicense, so expiry dates are per person and per licence.
+
+BanList is deliberately small but sensitive: the passenger, the period, the reason, and the employee who added it. AddedByEmployeeID is mandatory, so every ban is attributable.
+
+AuditLog is written by the server audit, never by an application user.
+
+The last two tables are technical, not conceptual. UserAccount maps a login to the passenger or the employee it represents, and AgentFlightAssignment maps a check-in agent to the flights they may handle. Those two tables are exactly what the row-level security predicate reads at query time.
+
+---
+
+### Slide 11 — Reading the diagram in both directions
 
 [SPEAKER 2 · 7:35]
 A word on notation, because it is a design decision too.
@@ -124,7 +156,7 @@ Every relationship is read in both directions. For example: a terminal contains 
 
 ---
 
-### Slide 10 — Six roles, never six people
+### Slide 12 — Six roles, never six people
 
 [SPEAKER 3 · 8:35]
 Thanks. Part 3 is about people — or rather, about roles.
@@ -135,20 +167,22 @@ Two points are important. First, an actor is a role, not a person: everyone logs
 
 ---
 
-### Slide 11 — The permission matrix
+### Slide 13 — The permission matrix
 
 [SPEAKER 3 · 9:30]
-This is the heart of Part 1: the permission matrix.
+This is the permission matrix exactly as it appears in the Part 1 report, Figure 2.
 
-Rows are actors, columns are the five object groups. C, R, U and D are create, read, update and delete; a dash means no access at all.
+Rows are the six actors, columns the five object groups, with the entities of each group listed under its name.
 
-Read it as a story. The passenger only touches Personal and Commercial rows that are theirs. The check-in agent works on Operational and Commercial rows tied to assigned flights, and can only read whether a passenger is banned. The coordinator creates and updates flights and crew, but on Commercial sees only aggregated figures. The security officer is the only one who can change the ban list. HR owns Workforce, including deletion. The DBA has no business data at all — only structure, backups and the audit log.
+The colour gives the level of access. Grey means no access at all. Green is read only. Blue is read and write. Purple is administration: managing the structure and running backups.
 
-This is least privilege: every actor receives exactly the actions their job requires, and nothing more.
+The passenger only touches their own rows in Personal and Commercial. The check-in agent reads the passengers of assigned flights, updates seats and creates luggage. The coordinator creates and updates flights, gates and crews, and on Commercial sees only ticket counts. The security officer reads profiles and manifests and is the only one who changes the ban list. HR owns Workforce, with full create, read, update and delete. And the DBA never reads business data: structure, backups and the audit log only.
+
+One footnote matters. Own and assigned are row-level rules: only the logged-in person, and only the flights assigned to that agent. That is why the matrix alone is not enough and why we implement row-level security.
 
 ---
 
-### Slide 12 — Rights depend on the row, not only the role
+### Slide 14 — Rights depend on the row, not only the role
 
 [SPEAKER 3 · 10:40]
 The matrix is necessary, but it is not sufficient.
@@ -159,7 +193,20 @@ Classic GRANT and DENY operate on tables and columns; they cannot say "only rows
 
 ---
 
-### Slide 13 — Why relational, and why SQL Server 2019
+### Slide 15 — What each actor can and cannot do
+
+[SPEAKER 3 · 11:10]
+This is the permission matrix translated into UML use cases — one panel per actor, so you can see the job of each role at a glance.
+
+A solid ellipse is an action the role can perform, and it is enforced by a GRANT plus a filtered view or a row-level security predicate. The dashed red ellipse is the action we explicitly deny, and every one of them is covered by a test in 06_tests.sql.
+
+The passenger reads only their own profile, tickets and flights. The check-in agent works only on assigned flights and sees a ban as yes or no, never the reason. The coordinator plans flights and reads load factors, but cannot read individual tickets. The security officer reads passports unmasked and maintains the ban list, but cannot delete an entry. HR manages the workforce and salaries, but is denied passports. The DBA manages structure and backups, reads the audit trail, but is denied business data.
+
+That last column is the separation-of-duties point: the person who can back up the database and inspect the audit trail still cannot read what is inside it.
+
+---
+
+### Slide 16 — Why relational, and why SQL Server 2019
 
 [SPEAKER 4 · 11:40]
 Thank you. The last part is the technology choice.
@@ -170,7 +217,7 @@ We chose SQL Server 2019 for two practical reasons. First, most of us have worke
 
 ---
 
-### Slide 14 — Every security need maps to one feature
+### Slide 17 — Every security need maps to one feature
 
 [SPEAKER 4 · 12:30]
 Here is the mapping between our requirements and the engine.
@@ -183,7 +230,7 @@ Seven needs, seven features, all in the free Developer edition. That is the core
 
 ---
 
-### Slide 15 — Why not PostgreSQL, MySQL or MongoDB?
+### Slide 18 — Why not PostgreSQL, MySQL or MongoDB?
 
 [SPEAKER 4 · 13:20]
 We did not pick SQL Server blindly; we compared it.
@@ -198,7 +245,7 @@ So SQL Server is the only candidate that covers all seven needs in the free edit
 
 ---
 
-### Slide 16 — Part 2 turns the design into an enforced system
+### Slide 19 — Part 2 turns the design into an enforced system
 
 [SPEAKER 4 · 14:05]
 Part 2 is where the design becomes enforceable. Six steps: create the schema with all keys and constraints; create the six roles and grant the matrix; add row-level security for "own" and "assigned"; apply masking, Always Encrypted and TDE; configure server audit and a backup chain with a restore test; and finally attack our own database — try to read what each role must not see.
@@ -209,7 +256,7 @@ We have already built a working prototype of the schema and the role model, whic
 
 ---
 
-### Slide 17 — Security is a design goal, not a layer added at the end
+### Slide 20 — Security is a design goal, not a layer added at the end
 
 [SPEAKER 4 · 14:50]
 To conclude: security is a design goal, not a layer added at the end. The scenario gave us sensitive data, the model gave us clear boundaries, and the permission matrix made those boundaries explicit before we wrote a single line of code.
