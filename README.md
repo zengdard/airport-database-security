@@ -127,7 +127,8 @@ then run `./run_all.sh` again.
 The project asks for a video showing the database used by two different users.
 `demo/run_demo.sh` runs the two real logins — `demo_passenger` and `demo_checkin` — with a
 pause between the blocks, then shows the administrator view for comparison.
-`demo/DEMO_SCENARIO.md` contains the spoken script and the expected output;
+`demo/AirportDB_demo.mp4` (1 min 26, 1080p, silent) is generated from the real output by
+`demo/make_video.py`; `demo/DEMO_SCENARIO.md` contains the spoken script and the expected output;
 `demo/reset_demo.sh` rebuilds the seed state before recording.
 
 ```bash

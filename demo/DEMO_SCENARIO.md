@@ -13,6 +13,21 @@ The seed data gives Anna **3 tickets** (flights LX101, LX102, LX110), and Claire
 check-in agent for **flights 1–3 only** (8 tickets). The table contains **15 tickets** in
 total, so the difference is visible.
 
+## The video
+
+`demo/AirportDB_demo.mp4` — 1 min 26, 1920×1080, silent — is generated from the **real
+output** of the database by `demo/make_video.py`. Play it during the presentation and
+narrate over it: each step carries a **PROOF** panel with the result that was actually
+returned. The two users are identified by their login in the title bar.
+
+Regenerate it after a change to the database or the demo:
+
+```bash
+./demo/reset_demo.sh
+python3 demo/make_video.py
+./demo/reset_demo.sh        # leave the database in the seed state
+```
+
 ---
 
 ## Before recording
