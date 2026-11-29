@@ -49,6 +49,7 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 | `run_all.sh` | Rebuilds everything in order inside the container |
 | `demo/` | Two-user demo: video, SQL, `run_demo.sh`, `reset_demo.sh` (see `demo/README.md`) |
 | `docs/test_results.txt` | Output of the last full run: **26/26 PASS** |
+| `docs/WORK_DIVISION.md` | Work plan for the four members: packages, timeline, presentation parts |
 
 ### Result of the last clean run
 
