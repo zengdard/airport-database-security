@@ -1,26 +1,19 @@
-Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg.
-
 ==> 00_database.sql
-Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg.
 Changed database context to 'master'.
 Changed database context to 'AirportDB'.
 
 ==> 01_schema.sql
-Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg.
 Changed database context to 'AirportDB'.
 
 ==> 02_seed.sql
-Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg.
 Changed database context to 'AirportDB'.
 Sample data loaded.
 
 ==> 03_views_procedures.sql
-Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg.
 Changed database context to 'AirportDB'.
 Views and stored procedures created.
 
 ==> 04_security.sql
-Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg.
 Changed database context to 'master'.
 Changed database context to 'AirportDB'.
 Changed database context to 'master'.
@@ -28,7 +21,6 @@ Changed database context to 'AirportDB'.
 Logins, roles, grants, masking and RLS configured.
 
 ==> 05_tde_audit_backup.sql
-Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg.
 Changed database context to 'master'.
 Changed database context to 'AirportDB'.
 Changed database context to 'master'.
@@ -48,18 +40,17 @@ Changed database context to 'master'.
 80 percent processed.
 91 percent processed.
 100 percent processed.
-Processed 904 pages for database 'AirportDB', file 'AirportDB' on file 1.
+Processed 888 pages for database 'AirportDB', file 'AirportDB' on file 1.
 Processed 2 pages for database 'AirportDB', file 'AirportDB_log' on file 1.
-BACKUP DATABASE successfully processed 906 pages in 0.056 seconds (126.325 MB/sec).
-Processed 64 pages for database 'AirportDB', file 'AirportDB' on file 1.
+BACKUP DATABASE successfully processed 890 pages in 0.057 seconds (121.916 MB/sec).
+Processed 80 pages for database 'AirportDB', file 'AirportDB' on file 1.
 Processed 2 pages for database 'AirportDB', file 'AirportDB_log' on file 1.
-BACKUP DATABASE WITH DIFFERENTIAL successfully processed 66 pages in 0.030 seconds (17.057 MB/sec).
+BACKUP DATABASE WITH DIFFERENTIAL successfully processed 82 pages in 0.037 seconds (17.208 MB/sec).
 Processed 8 pages for database 'AirportDB', file 'AirportDB_log' on file 1.
-BACKUP LOG successfully processed 8 pages in 0.008 seconds (7.812 MB/sec).
+BACKUP LOG successfully processed 8 pages in 0.009 seconds (6.944 MB/sec).
 TDE enabled, audit started, backups written to /var/opt/mssql/data/backups.
 
 ==> 06_tests.sql
-Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg.
 Changed database context to 'AirportDB'.
 === 1. Passenger: own rows only =========================================
 PASS  passenger sees 3 own tickets
@@ -126,3 +117,5 @@ File Exists File is a Directory Parent Directory Exists
 
 Done. Connect with:
   docker exec -it airport-sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Airport#2026!Demo' -C
+
+Database reset. Run ./demo/run_demo.sh

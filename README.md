@@ -3,32 +3,31 @@
 Complete deliverable for the *Security of Databases* project
 (University of Luxembourg, Master in Cybersecurity, 2026–2027).
 
-Two things live here:
+Three things live here:
 
-1. a **15-minute English presentation for 4 speakers** (PowerPoint + PDF + script);
+1. a **15-minute English presentation** (PowerPoint + PDF + speaker notes);
 2. a **working SQL Server 2019 implementation** of the airport database, including
    the 19-entity schema, sample data, least-privilege roles, row-level security,
-   dynamic data masking, TDE, auditing and backups, with an automated test script.
+   dynamic data masking, TDE, auditing and backups, with an automated test script;
+3. a **two-user demo video** with the SQL used to record it.
 
 ---
 
-## 1. Presentation (15 min, 4 speakers)
+## 1. Presentation (15 min)
 
 | File | Use |
 |---|---|
 | `slides/Airport_Database_Part1_EN.pptx` | Editable, 20 slides, 16:9, speaker notes embedded |
 | `slides/Airport_Database_Part1_EN.pdf` | Flat version for review or a backup laptop |
-| `slides/Speaker_Notes_EN.md` | Full script with timing, per speaker, readable on a phone |
-| `docs/diagrams/` | UML source (matplotlib) and the three rendered diagrams used in slides 9, 10 and 15 |
+| `slides/Speaker_Notes_EN.md` | Speaker notes with timing, readable on a phone |
 
-| Part | Speaker | Time | Slides |
-|---|---|---|---|
-| Context & scope | 1 | 0:00 – 3:40 | 1–5 |
-| The conceptual model | 2 | 3:40 – 8:35 | 6–11 |
-| Who can do what | 3 | 8:35 – 11:40 | 12–15 |
-| Technology & next steps | 4 | 11:40 – 15:00 | 16–20 |
+| Part | Time | Slides |
+|---|---|---|
+| Context & scope | 0:00 – 3:40 | 1–5 |
+| The conceptual model | 3:40 – 8:35 | 6–11 |
+| Who can do what | 8:35 – 11:40 | 12–15 |
+| Technology & next steps | 11:40 – 15:00 | 16–20 |
 
-Replace `[Speaker 4]` on the title slide (and in the notes) with the fourth presenter's name.
 The notes are attached to each slide in PowerPoint (*View → Notes Page* or presenter view).
 
 ---
@@ -42,13 +41,13 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 | `sql/00_database.sql` | Creates `AirportDB`, the five schemas, full recovery model |
 | `sql/01_schema.sql` | The 19 entities, keys, CHECK constraints, filtered unique indexes |
 | `sql/02_seed.sql` | 15 people, 12 flights, 15 tickets, 8 employees, bans, licences |
-| `sql/03_views_procedures.sql` | Filtered views (`vw_MyTickets`, `vw_AgentPassengerList`, …) and 7 stored procedures |
+| `sql/03_views_procedures.sql` | Filtered views (`vw_MyTickets`, `vw_AgentPassengerList`, …) and 8 stored procedures |
 | `sql/04_security.sql` | Logins, 6 roles, GRANT/DENY, column-level rights, RLS policy, masking |
 | `sql/05_tde_audit_backup.sql` | TDE + certificate backup, server/database audit, full/diff/log backups |
 | `sql/06_tests.sql` | 26 automated PASS/FAIL checks, role by role |
 | `sql/07_demo_queries.sql` | Read-only queries for the defence (load factor, bans, expired licences, audit trail) |
 | `run_all.sh` | Rebuilds everything in order inside the container |
-| `demo/` | Two-user demo: `run_demo.sh`, `reset_demo.sh`, `DEMO_SCENARIO.md` (spoken script + expected output) |
+| `demo/` | Two-user demo: video, SQL, `run_demo.sh`, `reset_demo.sh` (see `demo/README.md`) |
 | `docs/test_results.txt` | Output of the last full run: **26/26 PASS** |
 
 ### Result of the last clean run
@@ -82,13 +81,13 @@ All demo logins use the password `Airport#2026!Demo` — local container only.
 | Agent sees only passengers of assigned flights | `RLS` filter + `Security.AgentFlightAssignment` + `vw_AgentPassengerList` |
 | Agent sees banned yes/no, never the reason | `Security.vw_PassengerBanStatus` exposes only the flag; `DENY` on `BanList` |
 | Coordinator sees only aggregate figures | `vw_FlightLoad` (ownership chaining) + `DENY SELECT` on `Commercial.Ticket` |
-| DBA cannot read business data | `DENY SELECT` on the sensitive tables; only DDL + backup rights |
+| DBA cannot read business data | `DENY SELECT` on the sensitive tables; DDL, backup and a signed audit reader |
 | Ban is attributable | `BanList.AddedByEmployeeID` is mandatory and filled by `usp_AddBanEntry` |
 
 ### Run it
 
 ```bash
-cd /home/jeremy/Projets/airport-database
+cd airport-database
 
 docker run -d --name airport-sql -p 14333:1433 \
   -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Airport#2026!Demo' \
@@ -124,17 +123,16 @@ then run `./run_all.sh` again.
 
 ### Two-user demo (video)
 
-The project asks for a video showing the database used by two different users.
-`demo/run_demo.sh` runs the two real logins — `demo_passenger` and `demo_checkin` — with a
-pause between the blocks, then shows the administrator view for comparison.
-`demo/AirportDB_demo.mp4` (1 min 26, 1080p, silent) is generated from the real output by
-`demo/make_video.py`; `demo/DEMO_SCENARIO.md` contains the spoken script and the expected output;
-`demo/reset_demo.sh` rebuilds the seed state before recording.
+`demo/AirportDB_demo.mp4` (1 min 26, 1080p) shows the passenger, the check-in agent and,
+for comparison, the administrator view. The same steps can be replayed with the two real
+logins:
 
 ```bash
-./demo/reset_demo.sh      # optional, clean seed
-./demo/run_demo.sh        # record this
+./demo/reset_demo.sh      # clean seed
+./demo/run_demo.sh        # passenger, then check-in agent, with pauses
 ```
+
+`demo/README.md` lists the expected result of every step.
 
 ### Read the audit trail
 
@@ -156,7 +154,7 @@ login holds `CONTROL SERVER`; the signature lends the permission to that one mod
 `demo_dba` only receives `EXECUTE` on it. The restore drill stays with the sysadmin and is
 documented in `05_tde_audit_backup.sql`.
 
-### Known limits (honest list)
+### Known limits
 
 - **Always Encrypted** is described in the report and selected in the design, but it is
   not scripted here: it needs a client-side certificate store and the SSMS
@@ -168,20 +166,14 @@ documented in `05_tde_audit_backup.sql`.
 
 ---
 
-## 3. UML diagrams in the deck
-
-The deck carries three diagrams generated from `docs/diagrams/make_diagrams.py`
-(matplotlib, 300 dpi, exact slide size):
+## 3. Diagrams in the deck
 
 | Slide | Diagram | Content |
 |---|---|---|
-| 9 | Entity-relationship diagram (Part 1 report) | The report's Figure 1 reused as-is: 19 entities, five groups, crow's foot, inheritance o / d |
+| 9 | Entity-relationship diagram (Part 1 report) | The report's Figure 1: 19 entities, five groups, crow's foot, inheritance o / d |
 | 10 | UML class diagram — access tables | Workforce, Security and the two access-control tables (`UserAccount`, `AgentFlightAssignment`) with the implemented column names |
+| 13 | Permission matrix (Part 1 report) | Figure 2 reproduced with the same actors, groups, labels and colour code |
 | 15 | UML use case view | One mini use-case diagram per actor: allowed use cases and the action explicitly denied |
-
-Slide 13 is a native reproduction of the report's Figure 2 (same actors, groups, labels and colour code). `schema_core.png` is an alternate 12-class zoom (Personal / Operational / Commercial); it is generated by the script but not used in the final 20-slide deck, because slide 9 now carries the report's Figure 1.
-
-Regenerate them with `python3 docs/diagrams/make_diagrams.py`. The images are embedded in the `.pptx`; `docs/diagrams/add_slides.py` re-inserts them into the 17-slide base deck (restore that base from git first, it refuses to run on an already-built deck).
 
 ## 4. Design facts used in the deck
 

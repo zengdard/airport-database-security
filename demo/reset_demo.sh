@@ -9,6 +9,15 @@ SQLCMD="/opt/mssql-tools18/bin/sqlcmd"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 
 echo "Dropping AirportDB..."
+if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
+  echo "Starting container $CONTAINER..."
+  docker start "$CONTAINER" >/dev/null
+  for _ in $(seq 1 30); do
+    docker exec "$CONTAINER" "$SQLCMD" -S localhost -U sa -P "$PASSWORD" -C \
+      -Q "SELECT 1" >/dev/null 2>&1 && break
+    sleep 2
+  done
+fi
 docker exec "$CONTAINER" "$SQLCMD" -S localhost -U sa -P "$PASSWORD" -C \
   -Q "IF DB_ID('AirportDB') IS NOT NULL BEGIN ALTER DATABASE AirportDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE AirportDB; END"
 
