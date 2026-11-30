@@ -52,6 +52,8 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 | `ui/` | Flask interface: passenger, agent, security officer, DBA (see `ui/README.md`) |
 | `docs/test_results.txt` | Output of the last full run: **26/26 PASS** |
 | `docs/WORK_DIVISION.md` | Work plan for the four members: packages, timeline, presentation parts |
+| `docs/GDPR_COMPLIANCE.md` | GDPR analysis: roles, data inventory, legal bases, rights, Art. 32, retention, gaps |
+| `docs/TECHNICAL_GUIDE.md` | Technical walkthrough: model, views/procedures, security, tests, troubleshooting |
 
 ### Result of the last clean run
 
