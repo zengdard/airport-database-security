@@ -3,13 +3,14 @@
 Complete deliverable for the *Security of Databases* project
 (University of Luxembourg, Master in Cybersecurity, 2026–2027).
 
-Three things live here:
+Four things live here:
 
 1. a **15-minute English presentation** (PowerPoint + PDF + speaker notes);
 2. a **working SQL Server 2019 implementation** of the airport database, including
    the 19-entity schema, sample data, least-privilege roles, row-level security,
    dynamic data masking, TDE, auditing and backups, with an automated test script;
-3. a **two-user demo video** with the SQL used to record it.
+3. a **two-user demo video** with the SQL used to record it;
+4. a **small web interface** to explore the database as each role.
 
 ---
 
@@ -48,6 +49,7 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 | `sql/07_demo_queries.sql` | Read-only queries for the defence (load factor, bans, expired licences, audit trail) |
 | `run_all.sh` | Rebuilds everything in order inside the container |
 | `demo/` | Two-user demo: video, SQL, `run_demo.sh`, `reset_demo.sh` (see `demo/README.md`) |
+| `ui/` | Flask interface: passenger, agent, security officer, DBA (see `ui/README.md`) |
 | `docs/test_results.txt` | Output of the last full run: **26/26 PASS** |
 | `docs/WORK_DIVISION.md` | Work plan for the four members: packages, timeline, presentation parts |
 
@@ -134,6 +136,16 @@ logins:
 ```
 
 `demo/README.md` lists the expected result of every step.
+
+### Web interface
+
+`ui/app.py` is a small Flask front end. Each page runs its SQL with the matching login,
+so the passenger sees 3 tickets, the agent 8, and the DBA is denied business data.
+
+```bash
+pip install -r ui/requirements.txt
+python3 ui/app.py        # http://localhost:8080
+```
 
 ### Read the audit trail
 

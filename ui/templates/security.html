@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p class="kicker">Security officer · {{ role.name }}</p>
+    <h1>Screening</h1>
+  </div>
+  <a class="link" href="{{ url_for('index') }}">← all roles</a>
+</div>
+
+<section class="panel">
+  <h2>Passports, unmasked <span class="mono">Personal.Passport</span></h2>
+  {% with data = data.passports %}{% include "_table.html" %}{% endwith %}
+</section>
+
+<section class="panel">
+  <h2>Ban list, with reasons <span class="mono">Security.BanList</span></h2>
+  {% with data = data.bans %}{% include "_table.html" %}{% endwith %}
+</section>
+
+<section class="panel">
+  <h2>Flight manifest <span class="mono">vw_FlightManifest</span></h2>
+  {% with data = data.manifest %}{% include "_table.html" %}{% endwith %}
+</section>
+
+<p class="hint">
+  This role has <span class="mono">UNMASK</span> on the passport number, but deleting a ban
+  entry is explicitly denied by the <span class="mono">role_security_officer</span> role.
+</p>
+{% endblock %}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · AirportDB</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="dot"></span> AirportDB <small>security demo</small>
+      </a>
+      {% if role %}
+        <div class="badge">{{ role.login }} · {{ role.tag }}</div>
+      {% else %}
+        <div class="badge">choose a role</div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="wrap">
+    Every query runs with the selected SQL Server login. The rows are filtered by the
+    views and the row-level security policy, and the actions by GRANT / DENY — not by this page.
+  </footer>
+</body>
+</html>
