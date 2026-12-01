@@ -72,7 +72,7 @@ This is a student analysis, not legal advice.
 
 ---
 
-### Slide 06 — Nineteen entities, five groups
+### Slide 06 — 20 entities, 5 groups
 
 [PART 2 · 3:40]
 Thank you. Here is the model at a glance.
@@ -126,7 +126,7 @@ The audit log completes the picture. It is filled by the system and records acce
 
 ---
 
-### Slide 10 — The entity-relationship diagram (Part 1 report)
+### Slide 10 — The entity-relationship diagram
 
 [PART 2 · 6:55]
 This is Figure 1 of our Part 1 report: the complete entity-relationship diagram, and the reference picture for the rest of the talk.
@@ -245,7 +245,22 @@ We chose SQL Server 2019 for two practical reasons. First, most of us have worke
 
 ---
 
-### Slide 19 — Every security need maps to one feature
+### Slide 19 — Why not PostgreSQL, MySQL or MongoDB?
+
+[PART 4 · 13:20]
+We did not pick SQL Server blindly; we compared it.
+
+PostgreSQL is the closest alternative. It has roles and row-level security, but its community edition has no transparent encryption of data files; auditing needs the pgAudit extension; and pgcrypto decrypts inside the server, so the server and its administrators can see the keys and the plain data.
+
+MySQL Community has no row-level security at all, and its audit plugin is paid. A rule like "only the passengers of assigned flights" would have to live in the application.
+
+MongoDB stores documents, while our data is strongly structured and linked, and both encryption at rest and auditing are Enterprise features.
+
+So SQL Server is the only candidate that covers all seven needs in the free edition.
+
+---
+
+### Slide 20 — Every security need maps to one feature
 
 [PART 4 · 12:30]
 Here is the mapping between our requirements and the engine.
@@ -258,7 +273,7 @@ Seven needs, seven features, all in the free Developer edition. That is the core
 
 ---
 
-### Slide 20 — Encryption: what is protected, and where
+### Slide 21 — Encryption: what is protected, and where
 
 [PART 4 · 12:00]
 Which data needs encryption, and where it is.
@@ -273,7 +288,7 @@ Always Encrypted is the level above: it would keep the passport and the ban reas
 
 ---
 
-### Slide 21 — Hardening the implementation
+### Slide 22 — Hardening the implementation
 
 [PART 4 · 12:40]
 When we reviewed the implementation we found four ways the row rules could be bypassed, plus two integrity gaps.
@@ -286,7 +301,7 @@ The suite went from 26 to 36 checks, all passing. Two of these were real leaks, 
 
 ---
 
-### Slide 22 — Testing, backup and recovery
+### Slide 23 — Testing, backup and recovery
 
 [PART 4 · 13:10]
 Testing and recovery, in three blocks.
@@ -298,21 +313,6 @@ The backup chain: full every week, differential every day, transaction log every
 The recovery: restore the full, the latest differential and the logs to the point in time, then run the tests again. db/AirportDB_full.bak restores the seed state; db/restore.sh does it. RPO about 15 minutes, RTO about 30.
 
 The limit is availability: one container. In production we would add an availability group or a replica.
-
----
-
-### Slide 23 — Why not PostgreSQL, MySQL or MongoDB?
-
-[PART 4 · 13:20]
-We did not pick SQL Server blindly; we compared it.
-
-PostgreSQL is the closest alternative. It has roles and row-level security, but its community edition has no transparent encryption of data files; auditing needs the pgAudit extension; and pgcrypto decrypts inside the server, so the server and its administrators can see the keys and the plain data.
-
-MySQL Community has no row-level security at all, and its audit plugin is paid. A rule like "only the passengers of assigned flights" would have to live in the application.
-
-MongoDB stores documents, while our data is strongly structured and linked, and both encryption at rest and auditing are Enterprise features.
-
-So SQL Server is the only candidate that covers all seven needs in the free edition.
 
 ---
 
@@ -353,7 +353,7 @@ The last column is our own material: the Part 1 report, the course notes and the
 
 ---
 
-### Slide 27 — Security is a design goal, not a layer added at the end
+### Slide 27 — Security is a design goal, not a layer added at the end.
 
 [PART 4 · 14:50]
 To conclude: security is a design goal, not a layer added at the end. The scenario gave us sensitive data, the model gave us clear boundaries, and the permission matrix made those boundaries explicit before we wrote a single line of code.
@@ -363,3 +363,5 @@ For transparency: we used AI assistants to rephrase and structure our text, chec
 We delivered nineteen entities, six actors, a least-privilege matrix and a DBMS whose free edition covers every control we need.
 
 Thank you — we are happy to take your questions.
+
+---

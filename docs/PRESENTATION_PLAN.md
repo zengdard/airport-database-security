@@ -25,13 +25,13 @@ whole video.
 
 | Guideline point | Where it is covered |
 |---|---|
-| Chosen DBMS | Slides 18–21: relational choice, SQL Server 2019, feature mapping, alternatives |
-| Database design and risks | Slides 6–14 (model, ER diagram, matrix) and slide 23 (remaining risks) |
+| Chosen DBMS | Slides 18–20: relational choice, SQL Server 2019, feature mapping |
+| Database design and risks | Slides 6–14 (model, ER diagram, matrix) and slide 25 (remaining risks) |
 | Access control | Slides 13–17: roles, matrix, row rules, use cases, interaction |
-| Encryption | Slide 5 (compliance), slide 20 (encryption table), slide 21 (hardening) |
-| Testing, backup and recovery | Slide 22 (36 tests, full/diff/log, restore), slide 25 (risks) |
+| Encryption | Slide 5 (compliance), slide 21 (encryption table), slide 22 (hardening) |
+| Testing, backup and recovery | Slide 23 (36 tests, full/diff/log, restore), slide 25 (risks) |
 | Video with two users | `demo/AirportDB_demo.mp4`, or the live DBeaver demo |
-| Real-world interaction, remaining risks | Slide 17 (interface path) and slide 23 (risks and mitigations) |
+| Real-world interaction, remaining risks | Slide 17 (SQL client path) and slide 25 (risks and mitigations) |
 
 ---
 
@@ -39,7 +39,7 @@ whole video.
 
 | Slide | Say in one sentence |
 |---|---|
-| 1 | Airport operator, 19 entities, security designed in from the start. |
+| 1 | Airport operator, security designed in from the start. |
 | 2 | Four parts, four speakers, fifteen minutes. |
 | 3 | Everyone knows an airport; it concentrates identity, travel, HR and security data. |
 | 4 | In scope: people, flights, sales, bans, staff. Out: payments, ATC. GDPR and NIS2 apply. |
@@ -47,21 +47,21 @@ whole video.
 | 6 | Five groups, and each group becomes an access-control boundary. |
 | 7 | Person is the supertype; overlapping passenger/employee, disjoint ground/air. |
 | 8 | Flight is the hub: plane, route, gate, crew, tickets. |
-| 9 | Ticket resolves passengers ↔ flights; luggage hangs off it; a ban is a period. |
-| 10 | The report's ER diagram: 19 entities, crow's foot, PK/FK, o/d. |
+| 9 | Ticket resolves passengers to flights; luggage hangs off it; a ban is a period. |
+| 10 | The report's ER diagram: entities, crow's foot, PK/FK, o/d. |
 | 11 | The technical tables: UserAccount and AgentFlightAssignment drive the row rules. |
 | 12 | Crow's foot reads in both directions; attributes sit in the box. |
 | 13 | Six roles, not six people; a person can hold two accounts. |
 | 14 | The matrix: colour = level, footnote = own/assigned rows. |
 | 15 | GRANT/DENY cannot express "own"; that is why RLS and views exist. |
 | 16 | One panel per actor: allowed in solid, denied in dashed red. |
-| 17 | How a user reaches the database: browser, login, rules, filtered result. |
+| 17 | SQL client, login, rules, filtered result. |
 | 18 | SQL Server 2019 Developer: free, all the controls in one engine. |
-| 19 | Each requirement maps to a built-in feature. |
-| 20 | The encryption table: what is protected, TDE, masking, Always Encrypted. |
-| 21 | The hardening table: weakness, control, proof — 36 tests. |
-| 22 | Testing, backup and recovery: 36 tests, backup chain, RPO/RTO. |
-| 23 | PostgreSQL is close but lacks free TDE; MySQL lacks RLS; MongoDB is paid for audit. |
+| 19 | PostgreSQL is close but lacks free TDE; MySQL lacks RLS; MongoDB is paid for audit. |
+| 20 | Each requirement maps to a built-in feature. |
+| 21 | The encryption table: what is protected, TDE, masking, Always Encrypted. |
+| 22 | The hardening table: weakness, control, proof, 36 tests. |
+| 23 | Testing, backup and recovery: 36 tests, backup chain, RPO/RTO. |
 | 24 | Part 2: schema, roles, row rules, encryption, audit/backup, tests. |
 | 25 | The remaining risks and their mitigation; none requires a schema change. |
 | 26 | The references: legal texts, Microsoft docs, project material. |
