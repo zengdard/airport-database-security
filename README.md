@@ -18,7 +18,7 @@ Four things live here:
 
 | File | Use |
 |---|---|
-| `slides/Airport_Database_Part1_EN.pptx` | Editable, 24 slides, 16:9, speaker notes embedded |
+| `slides/Airport_Database_Part1_EN.pptx` | Editable, 25 slides, 16:9, speaker notes embedded |
 | `slides/Airport_Database_Part1_EN.pdf` | Flat version for review or a backup laptop |
 | `slides/Speaker_Notes_EN.md` | Speaker notes with timing, readable on a phone |
 
@@ -27,7 +27,7 @@ Four things live here:
 | Context & scope | 0:00 – 3:40 | 1–6 |
 | The conceptual model | 3:40 – 8:35 | 7–12 |
 | Who can do what | 8:35 – 11:40 | 13–17 |
-| Technology & next steps | 11:40 – 15:00 | 18–24 |
+| Technology & next steps | 11:40 – 15:00 | 18–25 |
 
 The notes are attached to each slide in PowerPoint (*View → Notes Page* or presenter view).
 

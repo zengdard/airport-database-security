@@ -6,7 +6,7 @@
 | Context & scope | 0:00 – 3:40 | 1–6 |
 | The conceptual model | 3:40 – 8:35 | 7–12 |
 | Who can do what | 8:35 – 11:40 | 13–17 |
-| Technology & next steps | 11:40 – 15:00 | 18–24 |
+| Technology & next steps | 11:40 – 15:00 | 18–25 |
 
 
 ---
@@ -310,7 +310,20 @@ None of these requires changing the schema. They are policies, drills and infras
 
 ---
 
-### Slide 24 — Security is a design goal, not a layer added at the end
+### Slide 24 — Sources and documentation
+
+[PART 4 · 14:20]
+The references, for the record.
+
+The legal texts are the authoritative EUR-Lex versions: the GDPR, the NIS2 directive, the CNPD guidance and the EDPB DPIA guidelines. The air passenger rights regulation is the one behind the special-assistance data.
+
+On the technical side, each control maps to a Microsoft Learn page: row-level security, dynamic data masking, TDE, audit, backup and restore, Always Encrypted, and module signing for the audit reader.
+
+The last column is our own material: the Part 1 report, the course notes and the repository.
+
+---
+
+### Slide 25 — Security is a design goal, not a layer added at the end
 
 [PART 4 · 14:50]
 To conclude: security is a design goal, not a layer added at the end. The scenario gave us sensitive data, the model gave us clear boundaries, and the permission matrix made those boundaries explicit before we wrote a single line of code.
