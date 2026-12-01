@@ -43,7 +43,7 @@ driver (`mssql-jdbc`); accept it. Name the connections `PASSENGER` and `AGENT`.
 ## 2. User 1 — passenger
 
 1. Open the `PASSENGER` connection, then **SQL Editor** (F3).
-2. Open `demo/01_passenger.sql` (drag it into the editor, or File → Open).
+2. In the editor, paste the passenger blocks from `demo/DEMO_QUERIES.md`.
 3. Execute the whole script: **Alt+X**.
 4. Show the result tabs:
    - profile: **1 row**, Anna Weber;
@@ -58,7 +58,7 @@ Say: “The page and the editor send the same SELECT; the filter is in the datab
 
 ## 3. User 2 — check-in agent
 
-1. Open the `AGENT` connection, **SQL Editor**, open `demo/02_checkin_agent.sql`.
+1. Open the `AGENT` connection, **SQL Editor**, paste the agent blocks from `demo/DEMO_QUERIES.md`.
 2. **Alt+X**.
 3. Show:
    - passenger list: **8 rows**, flights LX101–LX103;
@@ -91,13 +91,13 @@ SELECT COUNT(*) FROM Personal.Person;   -- error 229
 
 ## 5. Recording the video (if you redo it)
 
-1. `./demo/reset_demo.sh` — seed state (seat 12A, no extra bag).
+1. `./db/restore.sh` — seed state (seat 12A, no extra bag).
 2. Open DBeaver full screen, both connections visible in the panel.
 3. Start the screen recorder: GNOME `Ctrl+Alt+Shift+R`, or OBS.
 4. Follow sections 2 and 3, 20–30 seconds per result tab.
 5. Stop, save as `demo/AirportDB_dbeaver.mp4`.
 
-The existing `AirportDB_demo.mp4` (terminal screencast) stays valid as a backup.
+The screen recording is `demo/AirportDB_demo.mp4`.
 
 ## Troubleshooting
 

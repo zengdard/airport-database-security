@@ -89,14 +89,12 @@ If a dedicated slide is needed, add one backup slide after slide 20 with three c
 
 ## 5. Demo
 
-1. Before the talk: `docker start airport-sql`, then `./demo/reset_demo.sh`.
+1. Before the talk: `docker start airport-sql`, then `./db/restore.sh`.
 2. **Live in DBeaver** (recommended for the presentation): two connections,
-   `PASSENGER` and `AGENT`, then open `demo/01_passenger.sql` and `demo/02_checkin_agent.sql`.
-   The result grids and the two database errors are the proof. Full steps:
-   `demo/DEMO_DBEAVER.md`. Count about 2 minutes.
-3. If DBeaver or the driver fails, play `demo/AirportDB_demo.mp4` (1:26) full screen.
-4. Last resort: the terminal (`./demo/run_demo.sh`) or the Flask UI
-   (`python3 ui/app.py`, page 8080).
+   `PASSENGER` and `AGENT`, and the queries from `demo/DEMO_QUERIES.md`. The result grids
+   and the two errors are the proof. Setup: `demo/DEMO_DBEAVER.md`. About 2 minutes.
+3. If DBeaver fails, play `demo/AirportDB_demo.mp4` (the recording, about 4 minutes;
+   keep the two-user part).
 
 ---
 
@@ -123,8 +121,7 @@ If a dedicated slide is needed, add one backup slide after slide 20 with three c
 - [ ] Deck and PDF open on the presentation laptop (16:9).
 - [ ] DBeaver installed, both connections tested, SQL files open in tabs.
 - [ ] Video copied locally, tested with the room's player and sound off (fallback).
-- [ ] Database running and reset; `./demo/run_demo.sh` works.
-- [ ] UI optional: `python3 ui/app.py`, page 8080 reachable.
+- [ ] Database running and reset; `./db/restore.sh` works.
 - [ ] Terminal font large enough; `sqlcmd` login tested.
 - [ ] Names on the title slide are correct.
 - [ ] One person keeps time; hand-overs are scripted.

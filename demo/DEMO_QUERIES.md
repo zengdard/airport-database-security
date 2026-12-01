@@ -7,7 +7,7 @@ Two connections (see `DEMO_DBEAVER.md`):
 | `PASSENGER` | `demo_passenger` | `Airport#2026!Demo` |
 | `AGENT` | `demo_checkin` | `Airport#2026!Demo` |
 
-Reset before recording: `./demo/reset_demo.sh`.
+Reset before recording: `./db/restore.sh`.
 In DBeaver: **Ctrl+Enter** runs the statement under the cursor; **Alt+X** runs the whole script.
 
 ---

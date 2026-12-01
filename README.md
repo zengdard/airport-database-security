@@ -3,14 +3,15 @@
 Complete deliverable for the *Security of Databases* project
 (University of Luxembourg, Master in Cybersecurity, 2026–2027).
 
-Four things live here:
+Three things live here:
 
 1. a **15-minute English presentation** (PowerPoint + PDF + speaker notes);
 2. a **working SQL Server 2019 implementation** of the airport database, including
    the 19-entity schema, sample data, least-privilege roles, row-level security,
    dynamic data masking, TDE, auditing and backups, with an automated test script;
-3. a **two-user demo video** with the SQL used to record it;
-4. a **small web interface** to explore the database as each role.
+3. a **two-user demo video** and the DBeaver queries used to record it.
+
+`db/` also contains a full backup of the database and a restore script.
 
 ---
 
@@ -48,8 +49,8 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 | `sql/06_tests.sql` | 36 automated PASS/FAIL checks, role by role |
 | `sql/07_demo_queries.sql` | Read-only queries for the defence (load factor, bans, expired licences, audit trail) |
 | `run_all.sh` | Rebuilds everything in order inside the container |
-| `demo/` | Two-user demo: video, SQL, `run_demo.sh`, `reset_demo.sh`, DBeaver guide (see `demo/README.md`) |
-| `ui/` | Flask interface: passenger, agent, security officer, DBA (see `ui/README.md`) |
+| `demo/` | Two-user demo: video, `DEMO_DBEAVER.md`, `DEMO_QUERIES.md` |
+| `db/` | Full backup, TDE certificate and `restore.sh` |
 | `docs/test_results.txt` | Output of the last full run: **36/36 PASS** |
 | `docs/WORK_DIVISION.md` | Work plan for the four members: packages, timeline, presentation parts |
 | `docs/GDPR_COMPLIANCE.md` | GDPR analysis: roles, data inventory, legal bases, rights, Art. 32, retention, gaps |
@@ -130,26 +131,11 @@ then run `./run_all.sh` again.
 
 ### Two-user demo (video)
 
-`demo/AirportDB_demo.mp4` (1 min 26, 1080p) shows the passenger, the check-in agent and,
-for comparison, the administrator view. The same steps can be replayed with the two real
-logins:
+`demo/AirportDB_demo.mp4` is the screen recording of the DBeaver demo (passenger, then
+check-in agent). `demo/DEMO_DBEAVER.md` has the two connections and the steps;
+`demo/DEMO_QUERIES.md` has the queries to paste, with the expected results.
 
-```bash
-./demo/reset_demo.sh      # clean seed
-./demo/run_demo.sh        # passenger, then check-in agent, with pauses
-```
-
-`demo/README.md` lists the expected result of every step; `demo/DEMO_DBEAVER.md` gives the same demo in DBeaver (two connections, SQL editor, result grids).
-
-### Web interface
-
-`ui/app.py` is a small Flask front end. Each page runs its SQL with the matching login,
-so the passenger sees 3 tickets, the agent 8, and the DBA is denied business data.
-
-```bash
-pip install -r ui/requirements.txt
-python3 ui/app.py        # http://localhost:8080
-```
+To reset the database: `./db/restore.sh`.
 
 ### Read the audit trail
 

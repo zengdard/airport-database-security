@@ -12,7 +12,7 @@ Everything here is in the repository; no prior SQL Server knowledge is assumed.
 | DBMS | Microsoft SQL Server 2019, Developer edition (free for dev/test) |
 | Runtime | Docker container `airport-sql`, port `14333` on the host |
 | Client | `sqlcmd` inside the container (no SSMS) |
-| Demo UI | Flask, `ui/app.py`, port `8080` |
+| Demo client | DBeaver Community (SQL Server driver) |
 
 ```
 sql/00_database.sql          create AirportDB + 5 schemas
@@ -24,8 +24,8 @@ sql/05_tde_audit_backup.sql  TDE, certificate, audit, full/diff/log backups
 sql/06_tests.sql             36 PASS/FAIL checks
 sql/07_demo_queries.sql      read-only queries for the defence
 run_all.sh                   runs 00 → 06 in order
-demo/                        two-user demo scripts and video
-ui/                          Flask interface (4 roles)
+demo/                        DBeaver guide, queries, video
+db/                          full backup, TDE certificate, restore.sh
 ```
 
 Schemas: `Personal`, `Operational`, `Commercial`, `Security`, `Workforce`.
@@ -53,7 +53,7 @@ docker exec -it airport-sql /opt/mssql-tools18/bin/sqlcmd \
 Reset everything (drops the database and rebuilds):
 
 ```bash
-./demo/reset_demo.sh
+./db/restore.sh
 ```
 
 All demo logins use `Airport#2026!Demo`. The password is in clear text in the scripts —
@@ -217,11 +217,10 @@ Expected result: 36 lines `PASS`, no `FAIL`. The output of the last run is in
 
 ## 7. Demo and interface
 
-- `./demo/run_demo.sh` — passenger, then check-in agent, with pauses. Expected results in
-  `demo/README.md`.
-- `demo/AirportDB_demo.mp4` — 1 min 26 recording.
-- `python3 ui/app.py` → <http://localhost:8080> — four role pages, check-in form, denied
-  actions.
+- DBeaver: two connections (`demo_passenger`, `demo_checkin`), queries in
+  `demo/DEMO_QUERIES.md`. Setup in `demo/DEMO_DBEAVER.md`.
+- `demo/AirportDB_demo.mp4` — screen recording of the demo.
+- `./db/restore.sh` — restore the database from the backup.
 
 ---
 
@@ -230,7 +229,7 @@ Expected result: 36 lines `PASS`, no `FAIL`. The output of the last run is in
 | Symptom | Cause / fix |
 |---|---|
 | `Login timeout expired` | Container not running: `docker start airport-sql`, wait for readiness |
-| `Login failed for user` | Wrong password, or the database was rebuilt: `./demo/reset_demo.sh` |
+| `Login failed for user` | Wrong password, or the database was rebuilt: `./db/restore.sh` |
 | `UPDATE failed because ... QUOTED_IDENTIFIER` | Ad-hoc session without `-I`; use `sqlcmd -I` or the stored procedures |
 | `Cannot drop database ... in use` | `ALTER DATABASE AirportDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE` first |
 | `backup cannot be performed ... INIT` | Add `WITH FORMAT`; already fixed in `05` |
