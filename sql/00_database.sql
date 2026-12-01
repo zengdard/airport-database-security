@@ -1,9 +1,7 @@
 /* ============================================================================
-   Airport Management Database  -  Security of Databases, PART 1 implementation
-   University of Luxembourg  -  Master in Cybersecurity
+   
    ----------------------------------------------------------------------------
    00_database.sql : create the database and the five business schemas.
-   Run as a sysadmin (sa) on SQL Server 2019.
    ============================================================================ */
 USE master;
 GO

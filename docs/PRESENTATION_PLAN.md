@@ -12,8 +12,8 @@ video, and the optional web interface. Adjust the names to the four presenters.
 | 0:00 – 3:40 | 1 | Context, scope, GDPR / NIS2, compliance table, DBMS choice | 1–6 |
 | 3:40 – 8:20 | 2 | 19 entities, inheritance, Flight hub, commercial chain, notation | 7–12 |
 | 8:20 – 11:40 | 3 | Actors, matrix, row rules, use cases, interface, **demo video** | 13–17 |
-| 11:40 – 14:30 | 4 | Controls, hardening, encryption, backups, next steps, risks, sources | 18–25 |
-| 14:30 – 15:00 | all | Conclusion and questions | 25 |
+| 11:40 – 14:30 | 4 | Controls, encryption, hardening, tests/backup, risks, sources | 18–27 |
+| 14:30 – 15:00 | all | Conclusion and questions | 27 |
 
 The video (1:26) runs inside Part 3, after the matrix and the row rules. Start it at
 about 9:20 and narrate one sentence per sequence while it plays; do not talk over the
@@ -28,8 +28,8 @@ whole video.
 | Chosen DBMS | Slides 18–21: relational choice, SQL Server 2019, feature mapping, alternatives |
 | Database design and risks | Slides 6–14 (model, ER diagram, matrix) and slide 23 (remaining risks) |
 | Access control | Slides 13–17: roles, matrix, row rules, use cases, interaction |
-| Encryption | Slide 5 (compliance), slide 19 (TDE, masking), slide 20 (hardening) |
-| Testing, backup and recovery | Slide 19 (full/diff/log), slide 20 (36 tests), slide 23 (restore risk); drill in `05_tde_audit_backup.sql` |
+| Encryption | Slide 5 (compliance), slide 20 (encryption table), slide 21 (hardening) |
+| Testing, backup and recovery | Slide 22 (36 tests, full/diff/log, restore), slide 25 (risks) |
 | Video with two users | `demo/AirportDB_demo.mp4`, or the live DBeaver demo |
 | Real-world interaction, remaining risks | Slide 17 (interface path) and slide 23 (risks and mitigations) |
 
@@ -58,12 +58,14 @@ whole video.
 | 17 | How a user reaches the database: browser, login, rules, filtered result. |
 | 18 | SQL Server 2019 Developer: free, all the controls in one engine. |
 | 19 | Each requirement maps to a built-in feature. |
-| 20 | The hardening table: weakness, control, proof — 36 tests. |
-| 21 | PostgreSQL is close but lacks free TDE; MySQL lacks RLS; MongoDB is paid for audit. |
-| 22 | Part 2: schema, roles, row rules, encryption, audit/backup, tests. |
-| 23 | The remaining risks and their mitigation; none requires a schema change. |
-| 24 | The references: legal texts, Microsoft docs, project material. |
-| 25 | Security is a design goal, not a layer; thank you. |
+| 20 | The encryption table: what is protected, TDE, masking, Always Encrypted. |
+| 21 | The hardening table: weakness, control, proof — 36 tests. |
+| 22 | Testing, backup and recovery: 36 tests, backup chain, RPO/RTO. |
+| 23 | PostgreSQL is close but lacks free TDE; MySQL lacks RLS; MongoDB is paid for audit. |
+| 24 | Part 2: schema, roles, row rules, encryption, audit/backup, tests. |
+| 25 | The remaining risks and their mitigation; none requires a schema change. |
+| 26 | The references: legal texts, Microsoft docs, project material. |
+| 27 | Security is a design goal, not a layer; thank you. |
 
 ---
 

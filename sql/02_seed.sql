@@ -1,7 +1,5 @@
 /* ============================================================================
    02_seed.sql : realistic sample data for the airport database.
-   Run once, after 01_schema.sql. Dates are relative to the current date so the
-   demo stays meaningful.
    ============================================================================ */
 USE AirportDB;
 GO

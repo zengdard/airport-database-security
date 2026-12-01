@@ -1,7 +1,5 @@
 /* ============================================================================
    05_tde_audit_backup.sql : encryption at rest, auditing and a backup chain.
-   Must run as sysadmin. The certificate backup is what allows a restore on
-   another server - keep it with the backups, never inside the database.
    ============================================================================ */
 USE master;
 GO

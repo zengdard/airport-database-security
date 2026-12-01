@@ -10,7 +10,6 @@ SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 GO
 
-/* ============================== PERSONAL ================================= */
 
 CREATE TABLE Personal.Person
 (
@@ -47,7 +46,6 @@ CREATE TABLE Personal.Passport
 );
 GO
 
-/* ============================= OPERATIONAL =============================== */
 
 CREATE TABLE Operational.Airport
 (
@@ -131,7 +129,6 @@ CREATE TABLE Operational.Flight
 );
 GO
 
-/* ============================== WORKFORCE ================================ */
 
 CREATE TABLE Workforce.Department
 (
@@ -218,7 +215,6 @@ CREATE TABLE Operational.CrewMember
 );
 GO
 
-/* ============================== COMMERCIAL =============================== */
 
 CREATE TABLE Commercial.Passenger
 (
@@ -262,7 +258,6 @@ CREATE TABLE Commercial.Luggage
 );
 GO
 
-/* =============================== SECURITY ================================ */
 
 CREATE TABLE Security.BanList
 (
@@ -323,7 +318,6 @@ CREATE TABLE Security.AuditLog
 );
 GO
 
-/* =============================== INDEXES ================================= */
 
 CREATE INDEX IX_Passport_Person          ON Personal.Passport (PersonID);
 CREATE INDEX IX_Route_Origin             ON Operational.Route (OriginAirportID);

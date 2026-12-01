@@ -6,7 +6,7 @@
 | Context & scope | 0:00 – 3:40 | 1–6 |
 | The conceptual model | 3:40 – 8:35 | 7–12 |
 | Who can do what | 8:35 – 11:40 | 13–17 |
-| Technology & next steps | 11:40 – 15:00 | 18–25 |
+| Technology & next steps | 11:40 – 15:00 | 18–27 |
 
 
 ---
@@ -258,7 +258,22 @@ Seven needs, seven features, all in the free Developer edition. That is the core
 
 ---
 
-### Slide 20 — Hardening the implementation
+### Slide 20 — Encryption: what is protected, and where
+
+[PART 4 · 12:00]
+Which data needs encryption, and where it is.
+
+The passport number is the first one: it is the key to identity theft. Contact data is GDPR personal data. The ban reason can reveal an offence. Salaries are confidential. And the backups contain all of it.
+
+TDE is the base: AES-256 on the database files and on the backups. The key is protected by the certificate, and the certificate and its private key are in db/ with a password.
+
+Masking is not encryption. It hides the value on screen for a role without UNMASK; the data is still in clear in the file.
+
+Always Encrypted is the level above: it would keep the passport and the ban reason encrypted even from a DBA. It is described in the report but not scripted, because it needs a client key store and the SSMS workflow. That is the honest gap.
+
+---
+
+### Slide 21 — Hardening the implementation
 
 [PART 4 · 12:40]
 When we reviewed the implementation we found four ways the row rules could be bypassed, plus two integrity gaps.
@@ -271,7 +286,22 @@ The suite went from 26 to 36 checks, all passing. Two of these were real leaks, 
 
 ---
 
-### Slide 21 — Why not PostgreSQL, MySQL or MongoDB?
+### Slide 22 — Testing, backup and recovery
+
+[PART 4 · 13:10]
+Testing and recovery, in three blocks.
+
+The tests first: 36 checks, role by role. They prove what each role sees and what it cannot do, including the negative cases: the banned check-in, the ban reason, the out-of-scope update. The output is in docs/test_results.txt.
+
+The backup chain: full every week, differential every day, transaction log every 15 minutes. Compression and checksum, 30-day retention, a copy off-site. The TDE certificate is stored separately, otherwise the backup cannot be restored.
+
+The recovery: restore the full, the latest differential and the logs to the point in time, then run the tests again. db/AirportDB_full.bak restores the seed state; db/restore.sh does it. RPO about 15 minutes, RTO about 30.
+
+The limit is availability: one container. In production we would add an availability group or a replica.
+
+---
+
+### Slide 23 — Why not PostgreSQL, MySQL or MongoDB?
 
 [PART 4 · 13:20]
 We did not pick SQL Server blindly; we compared it.
@@ -286,7 +316,7 @@ So SQL Server is the only candidate that covers all seven needs in the free edit
 
 ---
 
-### Slide 22 — Part 2 turns the design into an enforced system
+### Slide 24 — Part 2 turns the design into an enforced system
 
 [PART 4 · 14:05]
 Part 2 is where the design becomes enforceable. Six steps: create the schema with all keys and constraints; create the six roles and grant the matrix; add row-level security for "own" and "assigned"; apply masking, Always Encrypted and TDE; configure server audit and a backup chain with a restore test; and finally attack our own database — try to read what each role must not see.
@@ -297,7 +327,7 @@ We have already built a working prototype of the schema and the role model, whic
 
 ---
 
-### Slide 23 — What remains, and how we would address it
+### Slide 25 — What remains, and how we would address it
 
 [PART 4 · 14:05]
 To close, the honest list: what remains after the implementation, and what we would do about it.
@@ -310,7 +340,7 @@ None of these requires changing the schema. They are policies, drills and infras
 
 ---
 
-### Slide 24 — Sources and documentation
+### Slide 26 — Sources and documentation
 
 [PART 4 · 14:20]
 The references, for the record.
@@ -323,7 +353,7 @@ The last column is our own material: the Part 1 report, the course notes and the
 
 ---
 
-### Slide 25 — Security is a design goal, not a layer added at the end
+### Slide 27 — Security is a design goal, not a layer added at the end
 
 [PART 4 · 14:50]
 To conclude: security is a design goal, not a layer added at the end. The scenario gave us sensitive data, the model gave us clear boundaries, and the permission matrix made those boundaries explicit before we wrote a single line of code.

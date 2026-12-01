@@ -1,5 +1,3 @@
-# Demo queries — copy/paste in DBeaver
-
 Two connections (see `DEMO_DBEAVER.md`):
 
 | Connection | Login | Password |
@@ -48,8 +46,6 @@ ORDER BY DepartureTime;
 SELECT COUNT(*) AS MyVisibleTickets
 FROM Commercial.Ticket;
 ```
-
-Expected: **3**.
 
 ### 5. Another passenger — 0 rows
 
@@ -145,90 +141,3 @@ Expected: **8**.
 UPDATE Commercial.Ticket SET SeatNumber = '99Z' WHERE TicketID = 9;   -- flight 7, not hers
 
 SELECT @@ROWCOUNT AS RowsUpdated;
-```
-
-Expected: **0**.
-
----
-
-## Optional — SECURITY OFFICER (Jan Kowalski)
-
-Connection `demo_security`.
-
-```sql
--- Unmasked passport numbers
-SELECT PassportID, DocumentType, DocumentNumber, IssuingCountry, ExpiryDate
-FROM Personal.Passport
-ORDER BY PassportID;
-
--- Ban list, reasons included
-SELECT BanID, PassengerID, AddedByEmployeeID, ActiveFrom, ActiveTo, Reason
-FROM Security.BanList;
-
--- The manifest is no longer empty (RLS role-aware predicate)
-SELECT COUNT(*) AS ManifestRows FROM Operational.vw_FlightManifest;
-
--- Delete is denied
-BEGIN TRY
-    DELETE FROM Security.BanList WHERE BanID = 1;
-END TRY
-BEGIN CATCH
-    SELECT ERROR_MESSAGE() AS Denied;
-END CATCH
-```
-
----
-
-## Optional — COORDINATOR (Thomas Becker)
-
-Connection `demo_coordinator`.
-
-```sql
--- Load factor: 15 tickets counted across 12 flights
-SELECT FlightNumber, SeatCount, TicketsSold, LoadPercent
-FROM Operational.vw_FlightLoad
-ORDER BY DepartureTime;
-
--- Individual tickets are denied
-BEGIN TRY
-    SELECT COUNT(*) AS TicketRows FROM Commercial.Ticket;
-END TRY
-BEGIN CATCH
-    SELECT ERROR_MESSAGE() AS Denied;
-END CATCH
-```
-
----
-
-## Optional — DBA
-
-Connection `demo_dba`.
-
-```sql
--- Audit trail through the signed procedure
-EXEC master.dbo.usp_ReadAuditTrail @Top = 10;
-
--- Business data is denied
-BEGIN TRY
-    SELECT COUNT(*) AS Persons FROM Personal.Person;
-END TRY
-BEGIN CATCH
-    SELECT ERROR_MESSAGE() AS Denied;
-END CATCH
-
--- Structure is visible
-SELECT s.name AS SchemaName, COUNT(*) AS Tables
-FROM sys.tables AS t
-JOIN sys.schemas AS s ON s.schema_id = t.schema_id
-GROUP BY s.name
-ORDER BY s.name;
-```
-
----
-
-## Two-minute order
-
-1. PASSENGER: profile, tickets, count 3, other passenger 0.
-2. AGENT: passenger list, ban flag, banned check-in refused, valid check-in 12B,
-   ban reason denied, count 8, update 0.
-3. Optional: security officer passport + manifest; DBA audit + denial.

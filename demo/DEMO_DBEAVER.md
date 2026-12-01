@@ -1,10 +1,5 @@
 # DBeaver demo — two users
 
-DBeaver Community is installed (`io.dbeaver.DBeaverCommunity`, Flathub). It gives the
-presentation a real SQL client: connections, SQL editor, result grids and database
-errors, instead of a terminal.
-
-Open it from the application menu, or:
 
 ```bash
 flatpak run io.dbeaver.DBeaverCommunity
@@ -24,7 +19,7 @@ flatpak run io.dbeaver.DBeaverCommunity
 | Authentication | Database native |
 | Username | `demo_passenger` (connection 1), `demo_checkin` (connection 2) |
 | Password | `Airport#2026!Demo` |
-| Save password | yes |
+
 
 In **Driver properties**, set:
 
@@ -71,35 +66,6 @@ Say: “The page and the editor send the same SELECT; the filter is in the datab
 
 The two errors are the proof: the database refuses, not the client.
 
----
-
-## 4. Optional — security officer and DBA
-
-Create two more connections with `demo_security` and `demo_dba`:
-
-```sql
--- security officer: unmasked passport and ban list
-SELECT TOP 5 DocumentNumber FROM Personal.Passport;
-SELECT TOP 5 BanID, Reason FROM Security.BanList;
-
--- DBA: audit trail, then denied business data
-EXEC master.dbo.usp_ReadAuditTrail @Top = 10;
-SELECT COUNT(*) FROM Personal.Person;   -- error 229
-```
-
----
-
-## 5. Recording the video (if you redo it)
-
-1. `./db/restore.sh` — seed state (seat 12A, no extra bag).
-2. Open DBeaver full screen, both connections visible in the panel.
-3. Start the screen recorder: GNOME `Ctrl+Alt+Shift+R`, or OBS.
-4. Follow sections 2 and 3, 20–30 seconds per result tab.
-5. Stop, save as `demo/AirportDB_dbeaver.mp4`.
-
-The screen recording is `demo/AirportDB_demo.mp4`.
-
-## Troubleshooting
 
 | Symptom | Fix |
 |---|---|

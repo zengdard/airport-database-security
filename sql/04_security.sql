@@ -1,7 +1,6 @@
 /* ============================================================================
    04_security.sql : authentication, roles, least-privilege grants, masking and
    row-level security.
-   Demo passwords are for the local container only - change them anywhere else.
    ============================================================================ */
 USE master;
 GO

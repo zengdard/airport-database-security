@@ -1,6 +1,5 @@
 /* ============================================================================
    06_tests.sql : prove the security rules, role by role.
-   Each check prints PASS or FAIL. Run as sysadmin after 05.
    ============================================================================ */
 USE AirportDB;
 GO
