@@ -42,12 +42,12 @@ Changed database context to 'master'.
 100 percent processed.
 Processed 888 pages for database 'AirportDB', file 'AirportDB' on file 1.
 Processed 2 pages for database 'AirportDB', file 'AirportDB_log' on file 1.
-BACKUP DATABASE successfully processed 890 pages in 0.057 seconds (121.916 MB/sec).
+BACKUP DATABASE successfully processed 890 pages in 0.079 seconds (87.964 MB/sec).
 Processed 80 pages for database 'AirportDB', file 'AirportDB' on file 1.
 Processed 2 pages for database 'AirportDB', file 'AirportDB_log' on file 1.
-BACKUP DATABASE WITH DIFFERENTIAL successfully processed 82 pages in 0.037 seconds (17.208 MB/sec).
+BACKUP DATABASE WITH DIFFERENTIAL successfully processed 82 pages in 0.047 seconds (13.547 MB/sec).
 Processed 8 pages for database 'AirportDB', file 'AirportDB_log' on file 1.
-BACKUP LOG successfully processed 8 pages in 0.009 seconds (6.944 MB/sec).
+BACKUP LOG successfully processed 8 pages in 0.011 seconds (5.681 MB/sec).
 TDE enabled, audit started, backups written to /var/opt/mssql/data/backups.
 
 ==> 06_tests.sql
@@ -64,23 +64,32 @@ PASS  RLS hides tickets of unassigned flight 7
 PASS  RLS block predicate prevents update outside scope
 PASS  agent sees the ban status of passenger 6
 PASS  expired ban is not reported as active
+PASS  ban-status view returns only the 7 passengers of assigned flights
+PASS  ban-status view hides a passenger on an unassigned flight
 PASS  agent cannot read ban reasons
  
 === 3. Check-in procedure: ban list is enforced ========================
 PASS  check-in of a banned passenger refused
 PASS  check-in of a valid passenger succeeds
+PASS  luggage refused for a banned passenger
+PASS  invalid luggage refused
+PASS  seat change rolled back with the failed luggage
  
 === 4. Flight coordinator: aggregate only ==============================
 PASS  coordinator reads 12 flight-load aggregates
+PASS  load factor counts all 15 tickets
 PASS  coordinator denied on individual tickets
  
 === 5. Security officer: full passport, no delete ======================
 PASS  security officer reads the unmasked document number
+PASS  security officer reads the 15-row manifest
 PASS  security officer cannot delete a ban entry
  
 === 6. HR manager: workforce, not passports ============================
 PASS  HR sees the 8 employees (including salaries)
 PASS  HR denied on passports
+PASS  HR reads the 8 staff profiles through the view
+PASS  HR cannot read Person directly (view only)
  
 === 7. DBA: structure without business data ============================
 PASS  DBA denied on personal data
@@ -96,7 +105,10 @@ PASS  HR cannot update Person directly (procedure only)
 PASS  security officer reads all 12 flights
 PASS  DBA reads the audit trail through the procedure
  
-=== 10. Platform state =================================================
+=== 10. Integrity triggers =============================================
+PASS  disjoint trigger rejects a ground employee as air staff
+ 
+=== 11. Platform state =================================================
 TablesInFiveSchemas
 -------------------
                  22
@@ -117,5 +129,3 @@ File Exists File is a Directory Parent Directory Exists
 
 Done. Connect with:
   docker exec -it airport-sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Airport#2026!Demo' -C
-
-Database reset. Run ./demo/run_demo.sh

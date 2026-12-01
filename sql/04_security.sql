@@ -145,7 +145,8 @@ GO
 
 /* ------------------------- GRANTS: HR MANAGER ---------------------------- */
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::Workforce TO role_hr_manager;
-GRANT SELECT ON Personal.Person TO role_hr_manager;
+REVOKE SELECT ON Personal.Person FROM role_hr_manager;
+GRANT SELECT ON Workforce.vw_StaffProfiles TO role_hr_manager;
 GRANT UNMASK TO role_hr_manager;
 GRANT EXECUTE ON Workforce.usp_RaiseSalary TO role_hr_manager;
 GRANT EXECUTE ON Workforce.usp_UpdateStaffContact TO role_hr_manager;
@@ -250,6 +251,8 @@ AS
 RETURN
     SELECT 1 AS Allowed
     WHERE USER_NAME() = 'dbo'
+       OR IS_ROLEMEMBER('role_security_officer') = 1
+       OR IS_ROLEMEMBER('role_flight_coordinator') = 1
        OR EXISTS (SELECT 1 FROM Security.UserAccount AS ua
                   WHERE ua.LoginName = USER_NAME()
                     AND ua.PassengerID = @PassengerID)

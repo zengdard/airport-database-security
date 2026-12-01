@@ -74,6 +74,18 @@ IF @actual = 0 PRINT 'PASS  expired ban is not reported as active'
 ELSE PRINT 'FAIL  expired ban reported as active';
 
 EXECUTE AS USER = 'demo_checkin';
+SET @actual = (SELECT COUNT(*) FROM Security.vw_PassengerBanStatus);
+REVERT;
+IF @actual = 7 PRINT 'PASS  ban-status view returns only the 7 passengers of assigned flights'
+ELSE PRINT 'FAIL  ban-status view returns ' + CAST(@actual AS VARCHAR(10)) + ' passengers';
+
+EXECUTE AS USER = 'demo_checkin';
+SET @actual = (SELECT COUNT(*) FROM Security.vw_PassengerBanStatus WHERE PassengerID = 7);
+REVERT;
+IF @actual = 0 PRINT 'PASS  ban-status view hides a passenger on an unassigned flight'
+ELSE PRINT 'FAIL  ban-status view leaked a passenger on an unassigned flight';
+
+EXECUTE AS USER = 'demo_checkin';
 BEGIN TRY
     SELECT @actual = COUNT(*) FROM Security.BanList;
     PRINT 'FAIL  agent can read the ban list reasons';
@@ -109,6 +121,32 @@ END CATCH
 REVERT;
 ROLLBACK TRANSACTION;
 
+BEGIN TRANSACTION;
+EXECUTE AS USER = 'demo_checkin';
+BEGIN TRY
+    EXEC Commercial.usp_AddLuggage @TicketID = 7, @WeightKg = 10;   -- banned passenger
+    PRINT 'FAIL  luggage accepted for a banned passenger';
+END TRY
+BEGIN CATCH
+    PRINT 'PASS  luggage refused for a banned passenger';
+END CATCH
+REVERT;
+ROLLBACK TRANSACTION;
+
+DECLARE @seatBefore VARCHAR(5) = (SELECT SeatNumber FROM Commercial.Ticket WHERE TicketID = 1);
+EXECUTE AS USER = 'demo_checkin';
+BEGIN TRY
+    EXEC Commercial.usp_CheckIn @TicketID = 1, @NewSeat = '11Z', @LuggageWeightKg = 0;
+    PRINT 'FAIL  invalid luggage accepted';
+END TRY
+BEGIN CATCH
+    PRINT 'PASS  invalid luggage refused';
+END CATCH
+REVERT;
+IF (SELECT SeatNumber FROM Commercial.Ticket WHERE TicketID = 1) = @seatBefore
+    PRINT 'PASS  seat change rolled back with the failed luggage'
+ELSE PRINT 'FAIL  seat change survived the failed luggage';
+
 PRINT '';
 PRINT '=== 4. Flight coordinator: aggregate only ==============================';
 SET @expected = 12;
@@ -117,6 +155,12 @@ SET @actual = (SELECT COUNT(*) FROM Operational.vw_FlightLoad);
 REVERT;
 IF @actual = @expected PRINT 'PASS  coordinator reads 12 flight-load aggregates'
 ELSE PRINT 'FAIL  flight-load rows = ' + CAST(@actual AS VARCHAR(10));
+
+EXECUTE AS USER = 'demo_coordinator';
+SET @actual = (SELECT SUM(TicketsSold) FROM Operational.vw_FlightLoad);
+REVERT;
+IF @actual = 15 PRINT 'PASS  load factor counts all 15 tickets'
+ELSE PRINT 'FAIL  load factor counts ' + CAST(ISNULL(@actual, 0) AS VARCHAR(10)) + ' tickets';
 
 EXECUTE AS USER = 'demo_coordinator';
 BEGIN TRY
@@ -135,6 +179,12 @@ SET @text = (SELECT DocumentNumber FROM Personal.Passport WHERE PassportID = 1);
 REVERT;
 IF @text = 'P1234567' PRINT 'PASS  security officer reads the unmasked document number'
 ELSE PRINT 'FAIL  unexpected value: ' + @text;
+
+EXECUTE AS USER = 'demo_security';
+SET @actual = (SELECT COUNT(*) FROM Operational.vw_FlightManifest);
+REVERT;
+IF @actual = 15 PRINT 'PASS  security officer reads the 15-row manifest'
+ELSE PRINT 'FAIL  manifest rows = ' + CAST(@actual AS VARCHAR(10));
 
 EXECUTE AS USER = 'demo_security';
 BEGIN TRY
@@ -162,6 +212,22 @@ BEGIN TRY
 END TRY
 BEGIN CATCH
     PRINT 'PASS  HR denied on passports';
+END CATCH
+REVERT;
+
+EXECUTE AS USER = 'demo_hr';
+SET @actual = (SELECT COUNT(*) FROM Workforce.vw_StaffProfiles);
+REVERT;
+IF @actual = 8 PRINT 'PASS  HR reads the 8 staff profiles through the view'
+ELSE PRINT 'FAIL  staff profiles = ' + CAST(@actual AS VARCHAR(10));
+
+EXECUTE AS USER = 'demo_hr';
+BEGIN TRY
+    SELECT @actual = COUNT(*) FROM Personal.Person;
+    PRINT 'FAIL  HR can read Person directly';
+END TRY
+BEGIN CATCH
+    PRINT 'PASS  HR cannot read Person directly (view only)';
 END CATCH
 REVERT;
 
@@ -247,7 +313,19 @@ REVERT;
 DROP TABLE #audit;
 
 PRINT '';
-PRINT '=== 10. Platform state =================================================';
+PRINT '=== 10. Integrity triggers =============================================';
+BEGIN TRANSACTION;
+BEGIN TRY
+    INSERT INTO Workforce.AirEmployee (EmployeeID, FlightHours) VALUES (1, 0);
+    PRINT 'FAIL  employee 1 is both ground and air staff';
+END TRY
+BEGIN CATCH
+    PRINT 'PASS  disjoint trigger rejects a ground employee as air staff';
+END CATCH
+ROLLBACK TRANSACTION;
+
+PRINT '';
+PRINT '=== 11. Platform state =================================================';
 SELECT COUNT(*) AS TablesInFiveSchemas
 FROM sys.tables
 WHERE schema_id IN (SCHEMA_ID('Personal'), SCHEMA_ID('Operational'),

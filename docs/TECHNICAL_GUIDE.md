@@ -21,7 +21,7 @@ sql/02_seed.sql              15 people, 12 flights, 15 tickets, 8 employees, ban
 sql/03_views_procedures.sql  8 views + 8 stored procedures
 sql/04_security.sql          logins, roles, GRANT/DENY, RLS, masking, audit reader
 sql/05_tde_audit_backup.sql  TDE, certificate, audit, full/diff/log backups
-sql/06_tests.sql             26 PASS/FAIL checks
+sql/06_tests.sql             36 PASS/FAIL checks
 sql/07_demo_queries.sql      read-only queries for the defence
 run_all.sh                   runs 00 → 06 in order
 demo/                        two-user demo scripts and video
@@ -90,7 +90,7 @@ Key points:
 
 ## 4. Application surface
 
-### Views (8)
+### Views (9)
 
 | View | Purpose |
 |---|---|
@@ -102,6 +102,7 @@ Key points:
 | `Operational.vw_FlightLoad` | Seats sold and load factor per flight |
 | `Security.vw_PassengerBanStatus` | Ban flag only, never the reason |
 | `Workforce.vw_CrewDirectory` | Air crew with flight hours and assignments |
+| `Workforce.vw_StaffProfiles` | Staff-only profiles for HR (no passenger rows) |
 
 The views filter on `USER_NAME()`. They are owned by `dbo`, so a caller needs only
 `SELECT` on the view — not on the underlying tables (ownership chaining).
@@ -151,7 +152,10 @@ RETURN
 
 `Security.TicketAccessPolicy` applies it as a **filter** predicate (rows hidden on SELECT)
 and a **block** predicate on INSERT and UPDATE (out-of-scope writes affect 0 rows). It is
-the reason the passenger sees 3 tickets and the agent 8, out of 15.
+the reason the passenger sees 3 tickets and the agent 8, out of 15. The predicate also lets the
+security officer and the coordinator read the manifest and the load factor through the views;
+their direct access to `Commercial.Ticket` stays blocked (`DENY` for the coordinator, no grant
+for the security officer).
 
 ### Dynamic data masking
 
@@ -178,6 +182,14 @@ control, not encryption.
   so a rebuild can overwrite an existing media set. The restore drill is documented in
   `05_tde_audit_backup.sql` (run on a test instance, not over the live database).
 
+### Triggers and procedure hardening
+
+- `Workforce.trg_GroundEmployee_NotAir` and `trg_AirEmployee_NotGround` enforce the disjoint
+  constraint: one employee cannot be both ground and air staff.
+- `usp_CheckIn` wraps the seat change and the luggage insert in a transaction with
+  `XACT_ABORT ON`; a failed insert rolls the seat back.
+- `usp_AddLuggage` refuses a ticket whose passenger is on the ban list.
+
 ### Separation of duties
 
 The DBA has `db_ddladmin`, `db_backupoperator` and `VIEW DEFINITION`, plus `EXECUTE` on the
@@ -193,12 +205,12 @@ docker exec -i airport-sql /opt/mssql-tools18/bin/sqlcmd \
   -S localhost -U sa -P 'Airport#2026!Demo' -C -b -I -f 65001 < sql/06_tests.sql
 ```
 
-26 checks, grouped by role: passenger (own rows), agent (assigned flights, ban flag,
+36 checks, grouped by role: passenger (own rows), agent (assigned flights, ban flag,
 check-in), coordinator (aggregates only), security officer (unmasked, no delete), HR
 (workforce, no passports), DBA (no business data, audit reader), masking, and platform
 state (22 tables, TDE encrypted, audits enabled, backup on disk).
 
-Expected result: 26 lines `PASS`, no `FAIL`. The output of the last run is in
+Expected result: 36 lines `PASS`, no `FAIL`. The output of the last run is in
 `docs/test_results.txt`.
 
 ---

@@ -100,7 +100,13 @@ SELECT pa.PassengerID, pe.FirstName, pe.LastName,
                            AND CAST(SYSUTCDATETIME() AS date) BETWEEN b.ActiveFrom AND b.ActiveTo)
             THEN 1 ELSE 0 END AS IsBanned
 FROM Commercial.Passenger AS pa
-JOIN Personal.Person AS pe ON pe.PersonID = pa.PersonID;
+JOIN Personal.Person AS pe ON pe.PersonID = pa.PersonID
+WHERE USER_NAME() = 'dbo'
+   OR EXISTS (SELECT 1
+              FROM Security.AgentFlightAssignment AS a
+              JOIN Commercial.Ticket AS t ON t.FlightID = a.FlightID
+              WHERE a.LoginName = USER_NAME()
+                AND t.PassengerID = pa.PassengerID);
 GO
 
 CREATE OR ALTER VIEW Workforce.vw_CrewDirectory
@@ -112,6 +118,16 @@ SELECT e.EmployeeID, pe.FirstName, pe.LastName, e.Position,
 FROM Workforce.Employee AS e
 JOIN Personal.Person AS pe ON pe.PersonID = e.PersonID
 JOIN Workforce.AirEmployee AS ae ON ae.EmployeeID = e.EmployeeID;
+GO
+
+/* Staff-only profiles for HR: it must not see passenger Person rows. */
+CREATE OR ALTER VIEW Workforce.vw_StaffProfiles
+AS
+SELECT e.EmployeeID, p.PersonID, p.FirstName, p.MiddleName, p.LastName,
+       p.DateOfBirth, p.PhoneNumber, p.Email, p.ResidentialAddress,
+       e.Position, e.HireDate
+FROM Workforce.Employee AS e
+JOIN Personal.Person AS p ON p.PersonID = e.PersonID;
 GO
 
 /* ---------------------------- STORED PROCEDURES -------------------------- */
@@ -167,12 +183,24 @@ BEGIN
                  AND CAST(SYSUTCDATETIME() AS date) BETWEEN ActiveFrom AND ActiveTo)
         THROW 51013, 'Passenger is on the ban list - check-in refused.', 1;
 
-    IF @NewSeat IS NOT NULL
-        UPDATE Commercial.Ticket SET SeatNumber = @NewSeat WHERE TicketID = @TicketID;
-
-    IF @LuggageWeightKg IS NOT NULL
-        INSERT INTO Commercial.Luggage (TicketID, WeightKg)
-        VALUES (@TicketID, @LuggageWeightKg);
+    /* Seat and luggage change together, or not at all. */
+    IF @NewSeat IS NOT NULL OR @LuggageWeightKg IS NOT NULL
+    BEGIN
+        SET XACT_ABORT ON;
+        BEGIN TRY
+            BEGIN TRANSACTION;
+            IF @NewSeat IS NOT NULL
+                UPDATE Commercial.Ticket SET SeatNumber = @NewSeat WHERE TicketID = @TicketID;
+            IF @LuggageWeightKg IS NOT NULL
+                INSERT INTO Commercial.Luggage (TicketID, WeightKg)
+                VALUES (@TicketID, @LuggageWeightKg);
+            COMMIT TRANSACTION;
+        END TRY
+        BEGIN CATCH
+            IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+            THROW;
+        END CATCH
+    END
 END
 GO
 
@@ -190,6 +218,13 @@ BEGIN
                    JOIN Security.AgentFlightAssignment AS a ON a.FlightID = t.FlightID
                    WHERE t.TicketID = @TicketID AND a.LoginName = USER_NAME())
         THROW 51021, 'This ticket is not on one of your flights.', 1;
+
+    IF EXISTS (SELECT 1
+               FROM Commercial.Ticket AS t
+               JOIN Security.BanList AS b ON b.PassengerID = t.PassengerID
+               WHERE t.TicketID = @TicketID
+                 AND CAST(SYSUTCDATETIME() AS date) BETWEEN b.ActiveFrom AND b.ActiveTo)
+        THROW 51022, 'Passenger is on the ban list - luggage refused.', 1;
 
     INSERT INTO Commercial.Luggage (TicketID, WeightKg) VALUES (@TicketID, @WeightKg);
 END
@@ -295,3 +330,34 @@ GO
 
 PRINT 'Views and stored procedures created.';
 GO
+
+/* ============================================================================
+   INTEGRITY TRIGGERS
+   Ground and air staff are disjoint: an employee cannot appear in both tables.
+   ============================================================================ */
+CREATE OR ALTER TRIGGER Workforce.trg_GroundEmployee_NotAir
+ON Workforce.GroundEmployee
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1
+               FROM inserted AS i
+               JOIN Workforce.AirEmployee AS a ON a.EmployeeID = i.EmployeeID)
+        THROW 52010, 'An employee cannot be both ground and air staff.', 1;
+END
+GO
+
+CREATE OR ALTER TRIGGER Workforce.trg_AirEmployee_NotGround
+ON Workforce.AirEmployee
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (SELECT 1
+               FROM inserted AS i
+               JOIN Workforce.GroundEmployee AS g ON g.EmployeeID = i.EmployeeID)
+        THROW 52011, 'An employee cannot be both air and ground staff.', 1;
+END
+GO
+

@@ -102,7 +102,7 @@ rights request must be handled by a person, with identity verification and a dea
 | Audit | Server audit + database specification | Who read or changed passports and bans |
 | Separation of duties | DBA denied business data; signed audit reader | The administrator cannot read passenger data |
 | Backups | Full, differential, log; restore drill | Availability and recovery |
-| Tests | 26 PASS/FAIL checks | Proves the rules, role by role |
+| Tests | 36 PASS/FAIL checks | Proves the rules, role by role |
 
 Organisational measures still needed: access reviews, onboarding/offboarding, incident
 response, secure development, supplier management, staff training.

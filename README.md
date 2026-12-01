@@ -45,19 +45,20 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 | `sql/03_views_procedures.sql` | Filtered views (`vw_MyTickets`, `vw_AgentPassengerList`, …) and 8 stored procedures |
 | `sql/04_security.sql` | Logins, 6 roles, GRANT/DENY, column-level rights, RLS policy, masking |
 | `sql/05_tde_audit_backup.sql` | TDE + certificate backup, server/database audit, full/diff/log backups |
-| `sql/06_tests.sql` | 26 automated PASS/FAIL checks, role by role |
+| `sql/06_tests.sql` | 36 automated PASS/FAIL checks, role by role |
 | `sql/07_demo_queries.sql` | Read-only queries for the defence (load factor, bans, expired licences, audit trail) |
 | `run_all.sh` | Rebuilds everything in order inside the container |
 | `demo/` | Two-user demo: video, SQL, `run_demo.sh`, `reset_demo.sh` (see `demo/README.md`) |
 | `ui/` | Flask interface: passenger, agent, security officer, DBA (see `ui/README.md`) |
-| `docs/test_results.txt` | Output of the last full run: **26/26 PASS** |
+| `docs/test_results.txt` | Output of the last full run: **36/36 PASS** |
 | `docs/WORK_DIVISION.md` | Work plan for the four members: packages, timeline, presentation parts |
 | `docs/GDPR_COMPLIANCE.md` | GDPR analysis: roles, data inventory, legal bases, rights, Art. 32, retention, gaps |
 | `docs/TECHNICAL_GUIDE.md` | Technical walkthrough: model, views/procedures, security, tests, troubleshooting |
+| `docs/PRESENTATION_PLAN.md` | 15-minute plan: timeline, slide prompts, GDPR/NIS2 segment, demo, Q&A |
 
 ### Result of the last clean run
 
-- 26 checks, 26 PASS, 0 FAIL.
+- 36 checks, 36 PASS, 0 FAIL.
 - TDE state = **3 (Encrypted)**.
 - Server audit `AirportAudit` and database specification `AirportDbAudit` enabled.
 - Full, differential and log backups written and the full backup verified on disk.
@@ -72,7 +73,7 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 | `demo_checkin` | `role_checkin_agent` | Claire Muller (E1) | See the 8 tickets of flights 1–3, change seats there, check in, add luggage, see banned yes/no | See unassigned flights, ban reasons, passport data |
 | `demo_coordinator` | `role_flight_coordinator` | Thomas Becker (E4) | Plan flights, assign gates and crew, read load factors | Read individual tickets or passenger identity (DENY) |
 | `demo_security` | `role_security_officer` | Jan Kowalski (E2) | Read passports unmasked, read/create/update bans, read manifests and all flights | Delete a ban entry |
-| `demo_hr` | `role_hr_manager` | Fatima Zahra (E3) | Full workforce CRUD, salaries, staff contact data (read + update via `usp_UpdateStaffContact`) | Read passports (DENY) |
+| `demo_hr` | `role_hr_manager` | Fatima Zahra (E3) | Full workforce CRUD, salaries, staff profiles via `vw_StaffProfiles` and `usp_UpdateStaffContact` | Read passports (DENY) |
 | `demo_dba` | `role_dba` | — | DDL, backups, audit review (signed procedure), definitions | Read personal, commercial, salary or ban data (DENY) |
 | `demo_reader` | — | — | Read passports **masked** (test account) | Unmask |
 
@@ -84,7 +85,8 @@ All demo logins use the password `Airport#2026!Demo` — local container only.
 |---|---|
 | Passenger sees only their own tickets | `RLS` filter predicate on `Commercial.Ticket` + `vw_MyTickets` |
 | Agent sees only passengers of assigned flights | `RLS` filter + `Security.AgentFlightAssignment` + `vw_AgentPassengerList` |
-| Agent sees banned yes/no, never the reason | `Security.vw_PassengerBanStatus` exposes only the flag; `DENY` on `BanList` |
+| Agent sees banned yes/no, never the reason | `vw_PassengerBanStatus` exposes the flag, filtered by assigned flights; `DENY` on `BanList` |
+| HR sees staff, never passengers | `Workforce.vw_StaffProfiles`; `SELECT` on `Personal.Person` revoked |
 | Coordinator sees only aggregate figures | `vw_FlightLoad` (ownership chaining) + `DENY SELECT` on `Commercial.Ticket` |
 | DBA cannot read business data | `DENY SELECT` on the sensitive tables; DDL, backup and a signed audit reader |
 | Ban is attributable | `BanList.AddedByEmployeeID` is mandatory and filled by `usp_AddBanEntry` |
