@@ -224,13 +224,13 @@ That last column is the separation-of-duties point: the person who can back up t
 ### Slide 17 — How a real user reaches the database
 
 [PART 3 · 11:20]
-A real user does not type SQL. In the demo, a browser calls a small Flask application, and the application runs each query with the login of the selected role.
+In the demo, DBeaver opens a connection with the login of the role, and the query is run from the SQL editor.
 
-The important point is the third box: the page has no WHERE clause. The views, the row-level security predicate and the GRANT/DENY rules decide what comes back.
+The important point is the third box: the query has no WHERE clause on the user. The views, the row-level security predicate and the GRANT/DENY rules decide what comes back.
 
 The result is visible on the three cards: the passenger gets 3 tickets out of 15, the agent 8, the administrator sees the 15 but is denied on the business columns.
 
-The interface is a demonstration front end; the security boundary stays in the database.
+The client is only a client; the security boundary stays in the database.
 
 ---
 
