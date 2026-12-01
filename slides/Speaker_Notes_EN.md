@@ -5,8 +5,8 @@
 |---|---|---|
 | Context & scope | 0:00 – 3:40 | 1–6 |
 | The conceptual model | 3:40 – 8:35 | 7–12 |
-| Who can do what | 8:35 – 11:40 | 13–16 |
-| Technology & next steps | 11:40 – 15:00 | 17–22 |
+| Who can do what | 8:35 – 11:40 | 13–17 |
+| Technology & next steps | 11:40 – 15:00 | 18–24 |
 
 
 ---
@@ -221,7 +221,20 @@ That last column is the separation-of-duties point: the person who can back up t
 
 ---
 
-### Slide 17 — Why relational, and why SQL Server 2019
+### Slide 17 — How a real user reaches the database
+
+[PART 3 · 11:20]
+A real user does not type SQL. In the demo, a browser calls a small Flask application, and the application runs each query with the login of the selected role.
+
+The important point is the third box: the page has no WHERE clause. The views, the row-level security predicate and the GRANT/DENY rules decide what comes back.
+
+The result is visible on the three cards: the passenger gets 3 tickets out of 15, the agent 8, the administrator sees the 15 but is denied on the business columns.
+
+The interface is a demonstration front end; the security boundary stays in the database.
+
+---
+
+### Slide 18 — Why relational, and why SQL Server 2019
 
 [PART 4 · 11:40]
 Thank you. The last part is the technology choice.
@@ -232,7 +245,7 @@ We chose SQL Server 2019 for two practical reasons. First, most of us have worke
 
 ---
 
-### Slide 18 — Every security need maps to one feature
+### Slide 19 — Every security need maps to one feature
 
 [PART 4 · 12:30]
 Here is the mapping between our requirements and the engine.
@@ -245,7 +258,20 @@ Seven needs, seven features, all in the free Developer edition. That is the core
 
 ---
 
-### Slide 19 — Why not PostgreSQL, MySQL or MongoDB?
+### Slide 20 — Hardening the implementation
+
+[PART 4 · 12:40]
+When we reviewed the implementation we found four ways the row rules could be bypassed, plus two integrity gaps.
+
+The table is the answer: the weakness on the left, the control we added, and the test that proves it. The manifest and the load factor were returning zero because the RLS predicate did not know the security officer and the coordinator; the predicate now allows the two roles while their direct table access stays blocked. HR was reading every Person row; it now reads a staff-only view and Person is revoked. The ban-status view was listing every passenger; it is now filtered by the agent's flight assignments.
+
+On the procedural side, check-in is transactional, luggage checks the ban list, and two triggers keep ground and air staff disjoint.
+
+The suite went from 26 to 36 checks, all passing. Two of these were real leaks, which is why we keep the tests as part of the deliverable.
+
+---
+
+### Slide 21 — Why not PostgreSQL, MySQL or MongoDB?
 
 [PART 4 · 13:20]
 We did not pick SQL Server blindly; we compared it.
@@ -260,7 +286,7 @@ So SQL Server is the only candidate that covers all seven needs in the free edit
 
 ---
 
-### Slide 20 — Part 2 turns the design into an enforced system
+### Slide 22 — Part 2 turns the design into an enforced system
 
 [PART 4 · 14:05]
 Part 2 is where the design becomes enforceable. Six steps: create the schema with all keys and constraints; create the six roles and grant the matrix; add row-level security for "own" and "assigned"; apply masking, Always Encrypted and TDE; configure server audit and a backup chain with a restore test; and finally attack our own database — try to read what each role must not see.
@@ -271,7 +297,7 @@ We have already built a working prototype of the schema and the role model, whic
 
 ---
 
-### Slide 21 — What remains, and how we would address it
+### Slide 23 — What remains, and how we would address it
 
 [PART 4 · 14:05]
 To close, the honest list: what remains after the implementation, and what we would do about it.
@@ -284,7 +310,7 @@ None of these requires changing the schema. They are policies, drills and infras
 
 ---
 
-### Slide 22 — Security is a design goal, not a layer added at the end
+### Slide 24 — Security is a design goal, not a layer added at the end
 
 [PART 4 · 14:50]
 To conclude: security is a design goal, not a layer added at the end. The scenario gave us sensitive data, the model gave us clear boundaries, and the permission matrix made those boundaries explicit before we wrote a single line of code.

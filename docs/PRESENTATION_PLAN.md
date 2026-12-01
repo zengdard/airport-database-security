@@ -11,12 +11,12 @@ video, and the optional web interface. Adjust the names to the four presenters.
 |---|---|---|---|
 | 0:00 – 3:40 | 1 | Context, scope, GDPR / NIS2, compliance table, DBMS choice | 1–6 |
 | 3:40 – 8:20 | 2 | 19 entities, inheritance, Flight hub, commercial chain, notation | 7–12 |
-| 8:20 – 11:40 | 3 | Actors, permission matrix, row rules, use cases, **demo video** | 13–16 |
-| 11:40 – 14:30 | 4 | Controls, encryption, audit, backups, next steps, risks | 17–22 |
-| 14:30 – 15:00 | all | Conclusion and questions | 22 |
+| 8:20 – 11:40 | 3 | Actors, matrix, row rules, use cases, interface, **demo video** | 13–17 |
+| 11:40 – 14:30 | 4 | Controls, hardening, encryption, backups, next steps, risks | 18–24 |
+| 14:30 – 15:00 | all | Conclusion and questions | 24 |
 
 The video (1:26) runs inside Part 3, after the matrix and the row rules. Start it at
-about 8:50 and narrate one sentence per sequence while it plays; do not talk over the
+about 9:20 and narrate one sentence per sequence while it plays; do not talk over the
 whole video.
 
 ---
@@ -41,12 +41,14 @@ whole video.
 | 14 | The matrix: colour = level, footnote = own/assigned rows. |
 | 15 | GRANT/DENY cannot express "own"; that is why RLS and views exist. |
 | 16 | One panel per actor: allowed in solid, denied in dashed red. |
-| 17 | SQL Server 2019 Developer: free, all the controls in one engine. |
-| 18 | Each requirement maps to a built-in feature. |
-| 19 | PostgreSQL is close but lacks free TDE; MySQL lacks RLS; MongoDB is paid for audit. |
-| 20 | Part 2: schema, roles, row rules, encryption, audit/backup, tests. |
-| 21 | The remaining risks and their mitigation; none requires a schema change. |
-| 22 | Security is a design goal, not a layer; thank you. |
+| 17 | How a user reaches the database: browser, login, rules, filtered result. |
+| 18 | SQL Server 2019 Developer: free, all the controls in one engine. |
+| 19 | Each requirement maps to a built-in feature. |
+| 20 | The hardening table: weakness, control, proof — 36 tests. |
+| 21 | PostgreSQL is close but lacks free TDE; MySQL lacks RLS; MongoDB is paid for audit. |
+| 22 | Part 2: schema, roles, row rules, encryption, audit/backup, tests. |
+| 23 | The remaining risks and their mitigation; none requires a schema change. |
+| 24 | Security is a design goal, not a layer; thank you. |
 
 ---
 
