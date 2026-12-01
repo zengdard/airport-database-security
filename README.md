@@ -48,7 +48,7 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 | `sql/06_tests.sql` | 36 automated PASS/FAIL checks, role by role |
 | `sql/07_demo_queries.sql` | Read-only queries for the defence (load factor, bans, expired licences, audit trail) |
 | `run_all.sh` | Rebuilds everything in order inside the container |
-| `demo/` | Two-user demo: video, SQL, `run_demo.sh`, `reset_demo.sh` (see `demo/README.md`) |
+| `demo/` | Two-user demo: video, SQL, `run_demo.sh`, `reset_demo.sh`, DBeaver guide (see `demo/README.md`) |
 | `ui/` | Flask interface: passenger, agent, security officer, DBA (see `ui/README.md`) |
 | `docs/test_results.txt` | Output of the last full run: **36/36 PASS** |
 | `docs/WORK_DIVISION.md` | Work plan for the four members: packages, timeline, presentation parts |
@@ -139,7 +139,7 @@ logins:
 ./demo/run_demo.sh        # passenger, then check-in agent, with pauses
 ```
 
-`demo/README.md` lists the expected result of every step.
+`demo/README.md` lists the expected result of every step; `demo/DEMO_DBEAVER.md` gives the same demo in DBeaver (two connections, SQL editor, result grids).
 
 ### Web interface
 

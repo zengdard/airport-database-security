@@ -21,7 +21,21 @@ whole video.
 
 ---
 
-## 2. Slide-by-slide prompts
+## 2. Guideline coverage
+
+| Guideline point | Where it is covered |
+|---|---|
+| Chosen DBMS | Slides 18–21: relational choice, SQL Server 2019, feature mapping, alternatives |
+| Database design and risks | Slides 6–14 (model, ER diagram, matrix) and slide 23 (remaining risks) |
+| Access control | Slides 13–17: roles, matrix, row rules, use cases, interaction |
+| Encryption | Slide 5 (compliance), slide 19 (TDE, masking), slide 20 (hardening) |
+| Testing, backup and recovery | Slide 19 (full/diff/log), slide 20 (36 tests), slide 23 (restore risk); drill in `05_tde_audit_backup.sql` |
+| Video with two users | `demo/AirportDB_demo.mp4`, or the live DBeaver demo |
+| Real-world interaction, remaining risks | Slide 17 (interface path) and slide 23 (risks and mitigations) |
+
+---
+
+## 3. Slide-by-slide prompts
 
 | Slide | Say in one sentence |
 |---|---|
@@ -52,7 +66,7 @@ whole video.
 
 ---
 
-## 3. GDPR / NIS2 segment (60–90 s, at slide 5)
+## 4. GDPR / NIS2 segment (60–90 s, at slide 5)
 
 Slide 4 sets the legal frame; slide 5 is the compliance table. Keep it to five sentences.
 
@@ -72,18 +86,20 @@ If a dedicated slide is needed, add one backup slide after slide 20 with three c
 
 ---
 
-## 4. Demo
+## 5. Demo
 
 1. Before the talk: `docker start airport-sql`, then `./demo/reset_demo.sh`.
-2. At 8:50, play `demo/AirportDB_demo.mp4` full screen. It shows the passenger, the agent
-   and the administrator view; every step has a PROOF panel.
-3. Optional, if the room asks for a live demo: `python3 ui/app.py`, open
-   `http://localhost:8080`, and click Passenger → Agent. The database is already reset.
-4. Keep a terminal ready with the `sqlcmd` command in case the browser fails.
+2. **Live in DBeaver** (recommended for the presentation): two connections,
+   `PASSENGER` and `AGENT`, then open `demo/01_passenger.sql` and `demo/02_checkin_agent.sql`.
+   The result grids and the two database errors are the proof. Full steps:
+   `demo/DEMO_DBEAVER.md`. Count about 2 minutes.
+3. If DBeaver or the driver fails, play `demo/AirportDB_demo.mp4` (1:26) full screen.
+4. Last resort: the terminal (`./demo/run_demo.sh`) or the Flask UI
+   (`python3 ui/app.py`, page 8080).
 
 ---
 
-## 5. Questions to prepare
+## 6. Questions to prepare
 
 | Question | Answer |
 |---|---|
@@ -101,10 +117,11 @@ If a dedicated slide is needed, add one backup slide after slide 20 with three c
 
 ---
 
-## 6. Checklist before the defence
+## 7. Checklist before the defence
 
 - [ ] Deck and PDF open on the presentation laptop (16:9).
-- [ ] Video copied locally, tested with the room's player and sound off.
+- [ ] DBeaver installed, both connections tested, SQL files open in tabs.
+- [ ] Video copied locally, tested with the room's player and sound off (fallback).
 - [ ] Database running and reset; `./demo/run_demo.sh` works.
 - [ ] UI optional: `python3 ui/app.py`, page 8080 reachable.
 - [ ] Terminal font large enough; `sqlcmd` login tested.

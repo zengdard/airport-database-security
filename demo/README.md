@@ -11,6 +11,7 @@ This folder contains the recording and the SQL used to produce it.
 | `03_compare_admin.sql` | Counts as `sa`, for comparison |
 | `run_demo.sh` | Runs the two logins with a pause between blocks |
 | `reset_demo.sh` | Rebuilds the seed state before recording |
+| `DEMO_DBEAVER.md` | Same demo in DBeaver: two connections, SQL editor, result grids |
 
 ## Run it
 
