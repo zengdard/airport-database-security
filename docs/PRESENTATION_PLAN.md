@@ -9,11 +9,11 @@ video, and the optional web interface. Adjust the names to the four presenters.
 
 | Time | Part | Content | Slides |
 |---|---|---|---|
-| 0:00 – 3:20 | 1 | Context, scope, GDPR / NIS2, DBMS choice | 1–5 |
-| 3:20 – 7:15 | 2 | 19 entities, inheritance, Flight hub, commercial chain, notation | 6–11 |
-| 7:15 – 10:45 | 3 | Actors, permission matrix, row rules, use cases, **demo video** | 12–15 |
-| 10:45 – 14:20 | 4 | Controls, encryption, audit, backups, next steps, risks | 16–20 |
-| 14:20 – 15:00 | all | Conclusion and questions | 20 |
+| 0:00 – 3:40 | 1 | Context, scope, GDPR / NIS2, compliance table, DBMS choice | 1–6 |
+| 3:40 – 8:20 | 2 | 19 entities, inheritance, Flight hub, commercial chain, notation | 7–12 |
+| 8:20 – 11:40 | 3 | Actors, permission matrix, row rules, use cases, **demo video** | 13–16 |
+| 11:40 – 14:30 | 4 | Controls, encryption, audit, backups, next steps, risks | 17–22 |
+| 14:30 – 15:00 | all | Conclusion and questions | 22 |
 
 The video (1:26) runs inside Part 3, after the matrix and the row rules. Start it at
 about 8:50 and narrate one sentence per sequence while it plays; do not talk over the
@@ -29,28 +29,30 @@ whole video.
 | 2 | Four parts, four speakers, fifteen minutes. |
 | 3 | Everyone knows an airport; it concentrates identity, travel, HR and security data. |
 | 4 | In scope: people, flights, sales, bans, staff. Out: payments, ATC. GDPR and NIS2 apply. |
-| 5 | Five groups, and each group becomes an access-control boundary. |
-| 6 | Person is the supertype; overlapping passenger/employee, disjoint ground/air. |
-| 7 | Flight is the hub: plane, route, gate, crew, tickets. |
-| 8 | Ticket resolves passengers ↔ flights; luggage hangs off it; a ban is a period. |
-| 9 | The report's ER diagram: 19 entities, crow's foot, PK/FK, o/d. |
-| 10 | The technical tables: UserAccount and AgentFlightAssignment drive the row rules. |
-| 11 | Crow's foot reads in both directions; attributes sit in the box. |
-| 12 | Six roles, not six people; a person can hold two accounts. |
-| 13 | The matrix: colour = level, footnote = own/assigned rows. |
-| 14 | GRANT/DENY cannot express "own"; that is why RLS and views exist. |
-| 15 | One panel per actor: allowed in solid, denied in dashed red. |
-| 16 | SQL Server 2019 Developer: free, all the controls in one engine. |
-| 17 | Each requirement maps to a built-in feature. |
-| 18 | PostgreSQL is close but lacks free TDE; MySQL lacks RLS; MongoDB is paid for audit. |
-| 19 | Part 2: schema, roles, row rules, encryption, audit/backup, tests. |
-| 20 | Security is a design goal, not a layer; thank you. |
+| 5 | The compliance table: what the law asks, the control that answers it, and the status. |
+| 6 | Five groups, and each group becomes an access-control boundary. |
+| 7 | Person is the supertype; overlapping passenger/employee, disjoint ground/air. |
+| 8 | Flight is the hub: plane, route, gate, crew, tickets. |
+| 9 | Ticket resolves passengers ↔ flights; luggage hangs off it; a ban is a period. |
+| 10 | The report's ER diagram: 19 entities, crow's foot, PK/FK, o/d. |
+| 11 | The technical tables: UserAccount and AgentFlightAssignment drive the row rules. |
+| 12 | Crow's foot reads in both directions; attributes sit in the box. |
+| 13 | Six roles, not six people; a person can hold two accounts. |
+| 14 | The matrix: colour = level, footnote = own/assigned rows. |
+| 15 | GRANT/DENY cannot express "own"; that is why RLS and views exist. |
+| 16 | One panel per actor: allowed in solid, denied in dashed red. |
+| 17 | SQL Server 2019 Developer: free, all the controls in one engine. |
+| 18 | Each requirement maps to a built-in feature. |
+| 19 | PostgreSQL is close but lacks free TDE; MySQL lacks RLS; MongoDB is paid for audit. |
+| 20 | Part 2: schema, roles, row rules, encryption, audit/backup, tests. |
+| 21 | The remaining risks and their mitigation; none requires a schema change. |
+| 22 | Security is a design goal, not a layer; thank you. |
 
 ---
 
-## 3. GDPR / NIS2 segment (60–90 s, at slide 4)
+## 3. GDPR / NIS2 segment (60–90 s, at slide 5)
 
-Use the short compliance note; keep it to five sentences.
+Slide 4 sets the legal frame; slide 5 is the compliance table. Keep it to five sentences.
 
 1. **Roles.** The airport operator is the controller; passengers and staff are the data
    subjects. There is no processor today because the database is self-hosted.

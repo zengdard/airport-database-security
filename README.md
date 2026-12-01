@@ -18,16 +18,16 @@ Four things live here:
 
 | File | Use |
 |---|---|
-| `slides/Airport_Database_Part1_EN.pptx` | Editable, 20 slides, 16:9, speaker notes embedded |
+| `slides/Airport_Database_Part1_EN.pptx` | Editable, 22 slides, 16:9, speaker notes embedded |
 | `slides/Airport_Database_Part1_EN.pdf` | Flat version for review or a backup laptop |
 | `slides/Speaker_Notes_EN.md` | Speaker notes with timing, readable on a phone |
 
 | Part | Time | Slides |
 |---|---|---|
-| Context & scope | 0:00 – 3:40 | 1–5 |
-| The conceptual model | 3:40 – 8:35 | 6–11 |
-| Who can do what | 8:35 – 11:40 | 12–15 |
-| Technology & next steps | 11:40 – 15:00 | 16–20 |
+| Context & scope | 0:00 – 3:40 | 1–6 |
+| The conceptual model | 3:40 – 8:35 | 7–12 |
+| Who can do what | 8:35 – 11:40 | 13–16 |
+| Technology & next steps | 11:40 – 15:00 | 17–22 |
 
 The notes are attached to each slide in PowerPoint (*View → Notes Page* or presenter view).
 
@@ -187,10 +187,10 @@ documented in `05_tde_audit_backup.sql`.
 
 | Slide | Diagram | Content |
 |---|---|---|
-| 9 | Entity-relationship diagram (Part 1 report) | The report's Figure 1: 19 entities, five groups, crow's foot, inheritance o / d |
-| 10 | UML class diagram — access tables | Workforce, Security and the two access-control tables (`UserAccount`, `AgentFlightAssignment`) with the implemented column names |
-| 13 | Permission matrix (Part 1 report) | Figure 2 reproduced with the same actors, groups, labels and colour code |
-| 15 | UML use case view | One mini use-case diagram per actor: allowed use cases and the action explicitly denied |
+| 10 | Entity-relationship diagram (Part 1 report) | The report's Figure 1: 19 entities, five groups, crow's foot, inheritance o / d |
+| 11 | UML class diagram — access tables | Workforce, Security and the two access-control tables (`UserAccount`, `AgentFlightAssignment`) with the implemented column names |
+| 14 | Permission matrix (Part 1 report) | Figure 2 reproduced with the same actors, groups, labels and colour code |
+| 16 | UML use case view | One mini use-case diagram per actor: allowed use cases and the action explicitly denied |
 
 ## 4. Design facts used in the deck
 

@@ -3,10 +3,10 @@
 
 | Part | Time | Slides |
 |---|---|---|
-| Context & scope | 0:00 – 3:40 | 1–5 |
-| The conceptual model | 3:40 – 8:35 | 6–11 |
-| Who can do what | 8:35 – 11:40 | 12–15 |
-| Technology & next steps | 11:40 – 15:00 | 16–20 |
+| Context & scope | 0:00 – 3:40 | 1–6 |
+| The conceptual model | 3:40 – 8:35 | 7–12 |
+| Who can do what | 8:35 – 11:40 | 13–16 |
+| Technology & next steps | 11:40 – 15:00 | 17–22 |
 
 
 ---
@@ -55,7 +55,24 @@ Because the airport is in the European Union, two frameworks apply. GDPR governs
 
 ---
 
-### Slide 05 — Nineteen entities, five groups
+### Slide 05 — GDPR and NIS2: what the database already covers
+
+[PART 1 · 3:00]
+One slide on the legal frame, because the airport is both a data controller and an essential service.
+
+On the left of the table, what the law asks. In the middle, the control that answers it in our database. On the right, the status.
+
+Minimisation, confidentiality, privacy by default, encryption and testing are met: the views and the RLS predicate limit the rows, the roles and the DENY limit the actions, TDE encrypts files and backups, and 36 tests prove it.
+
+Two items are only partly met: the backup chain exists but the restore is a documented drill, not a tested procedure, and the audit trail records events but we have no written 72-hour breach procedure.
+
+The one real gap is multi-factor authentication, which NIS2 asks for. That is an organisational measure, not something the schema can enforce.
+
+This is a student analysis, not legal advice.
+
+---
+
+### Slide 06 — Nineteen entities, five groups
 
 [PART 2 · 3:40]
 Thank you. Here is the model at a glance.
@@ -68,7 +85,7 @@ The audit log is system-filled: users never write to it, so it is not in the ent
 
 ---
 
-### Slide 06 — One person, several roles
+### Slide 07 — One person, several roles
 
 [PART 2 · 4:55]
 The first thing we had to solve is that a human being can be several things at once.
@@ -83,7 +100,7 @@ Passport is deliberately not in the hierarchy. One person can hold several docum
 
 ---
 
-### Slide 07 — Flight is the hub
+### Slide 08 — Flight is the hub
 
 [PART 2 · 5:55]
 Flight is the centre of the operational model, and three paths lead into it.
@@ -96,7 +113,7 @@ The same pattern is used for tickets between passengers and flights. That keeps 
 
 ---
 
-### Slide 08 — From a passenger to a ban
+### Slide 09 — From a passenger to a ban
 
 [PART 2 · 6:50]
 On the commercial side, a ticket resolves the many-to-many relationship between passengers and flights: one ticket belongs to exactly one passenger and exactly one flight. Luggage hangs off the ticket, so a bag can never exist without the journey it belongs to.
@@ -109,7 +126,7 @@ The audit log completes the picture. It is filled by the system and records acce
 
 ---
 
-### Slide 09 — The entity-relationship diagram (Part 1 report)
+### Slide 10 — The entity-relationship diagram (Part 1 report)
 
 [PART 2 · 6:55]
 This is Figure 1 of our Part 1 report: the complete entity-relationship diagram, and the reference picture for the rest of the talk.
@@ -124,7 +141,7 @@ The diagram is conceptual, so it uses names such as ID_person. In the implementa
 
 ---
 
-### Slide 10 — Workforce, security and access tables
+### Slide 11 — Workforce, security and access tables
 
 [PART 2 · 7:15]
 The second half of the model is the workforce and the security side.
@@ -141,7 +158,7 @@ The last two tables are technical, not conceptual. UserAccount maps a login to t
 
 ---
 
-### Slide 11 — Reading the diagram in both directions
+### Slide 12 — Reading the diagram in both directions
 
 [PART 2 · 7:35]
 A word on notation, because it is a design decision too.
@@ -154,7 +171,7 @@ Every relationship is read in both directions. For example: a terminal contains 
 
 ---
 
-### Slide 12 — Six roles, never six people
+### Slide 13 — Six roles, never six people
 
 [PART 3 · 8:35]
 Thanks. Part 3 is about people — or rather, about roles.
@@ -165,7 +182,7 @@ Two points are important. First, an actor is a role, not a person: everyone logs
 
 ---
 
-### Slide 13 — The permission matrix
+### Slide 14 — The permission matrix
 
 [PART 3 · 9:30]
 This is the permission matrix exactly as it appears in the Part 1 report, Figure 2.
@@ -180,7 +197,7 @@ One footnote matters. Own and assigned are row-level rules: only the logged-in p
 
 ---
 
-### Slide 14 — Rights depend on the row, not only the role
+### Slide 15 — Rights depend on the row, not only the role
 
 [PART 3 · 10:40]
 The matrix is necessary, but it is not sufficient.
@@ -191,7 +208,7 @@ Classic GRANT and DENY operate on tables and columns; they cannot say "only rows
 
 ---
 
-### Slide 15 — What each actor can and cannot do
+### Slide 16 — What each actor can and cannot do
 
 [PART 3 · 11:10]
 This is the permission matrix translated into UML use cases — one panel per actor, so you can see the job of each role at a glance.
@@ -204,7 +221,7 @@ That last column is the separation-of-duties point: the person who can back up t
 
 ---
 
-### Slide 16 — Why relational, and why SQL Server 2019
+### Slide 17 — Why relational, and why SQL Server 2019
 
 [PART 4 · 11:40]
 Thank you. The last part is the technology choice.
@@ -215,7 +232,7 @@ We chose SQL Server 2019 for two practical reasons. First, most of us have worke
 
 ---
 
-### Slide 17 — Every security need maps to one feature
+### Slide 18 — Every security need maps to one feature
 
 [PART 4 · 12:30]
 Here is the mapping between our requirements and the engine.
@@ -228,7 +245,7 @@ Seven needs, seven features, all in the free Developer edition. That is the core
 
 ---
 
-### Slide 18 — Why not PostgreSQL, MySQL or MongoDB?
+### Slide 19 — Why not PostgreSQL, MySQL or MongoDB?
 
 [PART 4 · 13:20]
 We did not pick SQL Server blindly; we compared it.
@@ -243,7 +260,7 @@ So SQL Server is the only candidate that covers all seven needs in the free edit
 
 ---
 
-### Slide 19 — Part 2 turns the design into an enforced system
+### Slide 20 — Part 2 turns the design into an enforced system
 
 [PART 4 · 14:05]
 Part 2 is where the design becomes enforceable. Six steps: create the schema with all keys and constraints; create the six roles and grant the matrix; add row-level security for "own" and "assigned"; apply masking, Always Encrypted and TDE; configure server audit and a backup chain with a restore test; and finally attack our own database — try to read what each role must not see.
@@ -254,7 +271,20 @@ We have already built a working prototype of the schema and the role model, whic
 
 ---
 
-### Slide 20 — Security is a design goal, not a layer added at the end
+### Slide 21 — What remains, and how we would address it
+
+[PART 4 · 14:05]
+To close, the honest list: what remains after the implementation, and what we would do about it.
+
+MFA is the first item because NIS2 asks for it and because our demo passwords are simple. The restore is second: the chain exists, but a backup is only useful if the restore has been tested. The breach procedure is a written checklist with the 72-hour deadline and the audit review.
+
+Then three medium items: retention and anonymisation, the statement text stored in the audit trail, and availability, since the project runs in a single container.
+
+None of these requires changing the schema. They are policies, drills and infrastructure steps — which is exactly why we present them as the next work, not as a flaw in the model.
+
+---
+
+### Slide 22 — Security is a design goal, not a layer added at the end
 
 [PART 4 · 14:50]
 To conclude: security is a design goal, not a layer added at the end. The scenario gave us sensitive data, the model gave us clear boundaries, and the permission matrix made those boundaries explicit before we wrote a single line of code.
