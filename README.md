@@ -52,7 +52,6 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 | `demo/` | Two-user demo: video, `DEMO_DBEAVER.md`, `DEMO_QUERIES.md` |
 | `db/` | Full backup, TDE certificate and `restore.sh` |
 | `docs/test_results.txt` | Output of the last full run: **36/36 PASS** |
-| `docs/WORK_DIVISION.md` | Work plan for the four members: packages, timeline, presentation parts |
 | `docs/GDPR_COMPLIANCE.md` | GDPR analysis: roles, data inventory, legal bases, rights, Art. 32, retention, gaps |
 | `docs/TECHNICAL_GUIDE.md` | Technical walkthrough: model, views/procedures, security, tests, troubleshooting |
 | `docs/PRESENTATION_PLAN.md` | 15-minute plan: timeline, slide prompts, GDPR/NIS2 segment, demo, Q&A |
