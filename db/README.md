@@ -1,9 +1,10 @@
 # Run the database and connect to it
 
-The submission ships the database itself, not the scripts that build it:
-everything the project asks for (schema, sample data, roles, row-level
-security, masking, TDE, audit) is already inside the backup. Restoring the
-backup is all it takes to get a working instance.
+The submission contains both the database and the scripts that build it.
+Restoring the backup is the fastest way to get a working instance: the schema,
+the sample data, the roles, row-level security, masking, TDE and the audit are
+already inside it. If you want to see how it was built, the files in `../sql/`
+can be run in order instead (see the last section).
 
 | File | Content |
 |---|---|
@@ -150,7 +151,22 @@ EXEC master.dbo.usp_ReadAuditTrail 20;
 `succeeded = 0` shows a blocked attempt. To produce one, connect as `demo_hr`
 and run `SELECT * FROM Personal.Passport;`, then read the trail as `demo_dba`.
 
-## 5. Reset
+## 5. Build it from the scripts
+
+The same database can be rebuilt from `../sql/`:
+
+```bash
+cd ..
+./run_all.sh
+```
+
+The files are ordered: `00` database and schemas, `01` tables, `02` sample
+data, `03` views and procedures, `04` roles and RLS, `05` encryption and
+audits, `06` tests. Each one starts with a short explanation of what it does.
+`restore.sh` remains the quicker option, and it is the only one that also
+restores the TDE certificate and the server-level objects.
+
+## 6. Reset
 
 ```bash
 ./db/restore.sh

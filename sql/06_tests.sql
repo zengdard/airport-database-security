@@ -1,6 +1,15 @@
-/* ============================================================================
-   06_tests.sql : prove the security rules, role by role.
-   ============================================================================ */
+-- 06_tests.sql
+--
+-- 36 checks that prove the security rules, role by role.
+--
+-- How it works: each test switches to a demo user with EXECUTE AS USER, runs
+-- one query, switches back with REVERT, and compares the result with the
+-- value we expect. A correct result prints "PASS ...", a wrong one prints
+-- "FAIL ...". The last section checks the platform itself (TDE, audits,
+-- backup file).
+--
+-- Run it after 00 to 05. The expected result is 36 PASS and no FAIL.
+
 USE AirportDB;
 GO
 
@@ -54,7 +63,7 @@ IF @actual = 0 PRINT 'PASS  RLS hides tickets of unassigned flight 7'
 ELSE PRINT 'FAIL  agent sees ' + CAST(@actual AS VARCHAR(10)) + ' unassigned tickets';
 
 EXECUTE AS USER = 'demo_checkin';
-UPDATE Commercial.Ticket SET SeatNumber = '99Z' WHERE TicketID = 9;  -- flight 7
+UPDATE Commercial.Ticket SET SeatNumber = '99Z' WHERE TicketID = 9; -- flight 7
 SET @actual = @@ROWCOUNT;
 REVERT;
 IF @actual = 0 PRINT 'PASS  RLS block predicate prevents update outside scope'
@@ -99,7 +108,7 @@ PRINT '=== 3. Check-in procedure: ban list is enforced ========================'
 BEGIN TRANSACTION;
 EXECUTE AS USER = 'demo_checkin';
 BEGIN TRY
-    EXEC Commercial.usp_CheckIn @TicketID = 7;   -- passenger 6 is banned
+    EXEC Commercial.usp_CheckIn @TicketID = 7; -- passenger 6 is banned
     PRINT 'FAIL  check-in of a banned passenger succeeded';
 END TRY
 BEGIN CATCH
@@ -123,7 +132,7 @@ ROLLBACK TRANSACTION;
 BEGIN TRANSACTION;
 EXECUTE AS USER = 'demo_checkin';
 BEGIN TRY
-    EXEC Commercial.usp_AddLuggage @TicketID = 7, @WeightKg = 10;   -- banned passenger
+    EXEC Commercial.usp_AddLuggage @TicketID = 7, @WeightKg = 10; -- banned passenger
     PRINT 'FAIL  luggage accepted for a banned passenger';
 END TRY
 BEGIN CATCH
@@ -298,6 +307,9 @@ ELSE PRINT 'FAIL  security officer reads ' + CAST(@actual AS VARCHAR(10)) + ' fl
 
 CREATE TABLE #audit (event_time DATETIME2(7), LoginName SYSNAME, action_id VARCHAR(4),
                      succeeded BIT, ObjectName SYSNAME, Statement NVARCHAR(200));
+-- The audit writes to its file with a small delay (QUEUE_DELAY = 1000 ms),
+-- so we wait a moment before reading it, otherwise the table is still empty.
+WAITFOR DELAY '00:00:02';
 EXECUTE AS LOGIN = 'demo_dba';
 BEGIN TRY
     INSERT INTO #audit EXEC master.dbo.usp_ReadAuditTrail @Top = 5;

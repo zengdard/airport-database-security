@@ -1,8 +1,14 @@
-/* ============================================================================
-   03_views_procedures.sql : the application surface.
-   Row-dependent rules ("own" / "assigned") are implemented with filtered views
-   and stored procedures owned by dbo, so the caller needs no table permission.
-   ============================================================================ */
+-- 03_views_procedures.sql
+--
+-- The part the application really uses: nine views, eight stored procedures
+-- and two triggers.
+--
+-- The idea is simple. Instead of giving every role direct access to the
+-- tables, we give them a view that already filters the rows, or a procedure
+-- that checks who is calling. A view or procedure owned by dbo can read the
+-- tables even when the caller cannot, so "see only your own tickets" works
+-- without giving SELECT on the whole Ticket table.
+
 USE AirportDB;
 GO
 
@@ -10,8 +16,13 @@ SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 GO
 
-/* ------------------------------- VIEWS ----------------------------------- */
+-- ------------------------------------------------------------------
+-- Views
+-- ------------------------------------------------------------------
 
+-- The passenger sees their own Person row, and an employee sees theirs.
+-- USER_NAME() returns the login of the person running the query, so the same
+-- view works for both kinds of account.
 CREATE OR ALTER VIEW Personal.vw_MyProfile
 AS
 SELECT p.PersonID, p.FirstName, p.MiddleName, p.LastName, p.DateOfBirth,
@@ -27,6 +38,8 @@ WHERE EXISTS (SELECT 1
               WHERE ua.LoginName = USER_NAME() AND e.PersonID = p.PersonID);
 GO
 
+-- The tickets of the connected passenger, with the flight and the route
+-- already joined. A passenger has no direct right on these tables.
 CREATE OR ALTER VIEW Commercial.vw_MyTickets
 AS
 SELECT t.TicketID, t.TicketNumber, f.FlightNumber, f.DepartureTime, f.Status,
@@ -42,6 +55,8 @@ WHERE t.PassengerID = (SELECT ua.PassengerID
                        WHERE ua.LoginName = USER_NAME());
 GO
 
+-- The flights the connected passenger has a ticket for.
+-- DISTINCT avoids repeating a flight if the passenger has several tickets.
 CREATE OR ALTER VIEW Operational.vw_MyFlights
 AS
 SELECT DISTINCT f.FlightID, f.FlightNumber, f.DepartureTime, f.Status,
@@ -55,6 +70,8 @@ WHERE t.PassengerID = (SELECT ua.PassengerID
                        WHERE ua.LoginName = USER_NAME());
 GO
 
+-- The passengers of the flights assigned to the connected agent.
+-- Only rows whose flight appears in AgentFlightAssignment are returned.
 CREATE OR ALTER VIEW Operational.vw_AgentPassengerList
 AS
 SELECT f.FlightNumber, f.DepartureTime, t.TicketID, t.SeatNumber, t.Class,
@@ -67,6 +84,8 @@ JOIN Personal.Person AS pe ON pe.PersonID = pa.PersonID
 WHERE a.LoginName = USER_NAME();
 GO
 
+-- The full manifest of a flight, with a yes/no ban flag. Note that the flag
+-- is computed, but the reason is never exposed here.
 CREATE OR ALTER VIEW Operational.vw_FlightManifest
 AS
 SELECT f.FlightNumber, f.DepartureTime, t.TicketID, t.SeatNumber,
@@ -81,6 +100,8 @@ JOIN Commercial.Passenger AS pa ON pa.PassengerID = t.PassengerID
 JOIN Personal.Person AS pe ON pe.PersonID = pa.PersonID;
 GO
 
+-- Number of tickets sold and load factor per flight. This is an aggregate:
+-- the coordinator may read it, even though they may not read Ticket.
 CREATE OR ALTER VIEW Operational.vw_FlightLoad
 AS
 SELECT f.FlightID, f.FlightNumber, f.DepartureTime, pl.SeatCount,
@@ -92,6 +113,8 @@ LEFT JOIN Commercial.Ticket AS t ON t.FlightID = f.FlightID
 GROUP BY f.FlightID, f.FlightNumber, f.DepartureTime, pl.SeatCount;
 GO
 
+-- The check-in agent sees only the passengers of their own flights, and only
+-- the yes/no answer. The reason stays in BanList, which they cannot read.
 CREATE OR ALTER VIEW Security.vw_PassengerBanStatus
 AS
 SELECT pa.PassengerID, pe.FirstName, pe.LastName,
@@ -109,6 +132,8 @@ WHERE USER_NAME() = 'dbo'
                 AND t.PassengerID = pa.PassengerID);
 GO
 
+-- The air crew, with the number of flights each of them is assigned to.
+-- Only employees appear: this is not a passenger directory.
 CREATE OR ALTER VIEW Workforce.vw_CrewDirectory
 AS
 SELECT e.EmployeeID, pe.FirstName, pe.LastName, e.Position,
@@ -121,6 +146,8 @@ JOIN Workforce.AirEmployee AS ae ON ae.EmployeeID = e.EmployeeID;
 GO
 
 /* Staff-only profiles for HR: it must not see passenger Person rows. */
+-- Staff profiles for HR. HR needs the Person data of employees, but must not
+-- see the Person rows of passengers; this view only joins through Employee.
 CREATE OR ALTER VIEW Workforce.vw_StaffProfiles
 AS
 SELECT e.EmployeeID, p.PersonID, p.FirstName, p.MiddleName, p.LastName,
@@ -130,12 +157,19 @@ FROM Workforce.Employee AS e
 JOIN Personal.Person AS p ON p.PersonID = e.PersonID;
 GO
 
-/* ---------------------------- STORED PROCEDURES -------------------------- */
+-- ------------------------------------------------------------------
+-- Stored procedures
+-- Each procedure starts with a role check, then the business rule.
+-- THROW stops the procedure and returns the message to the client.
+-- ------------------------------------------------------------------
 
+-- A passenger may update their own phone, e-mail and address.
+-- The first check refuses the call if the caller is not a passenger; the
+-- second finds the Person row through the UserAccount table.
 CREATE OR ALTER PROCEDURE Personal.usp_UpdateMyContact
-    @PhoneNumber VARCHAR(30)    = NULL,
-    @Email       NVARCHAR(254)  = NULL,
-    @Address     NVARCHAR(255)  = NULL
+    @PhoneNumber VARCHAR(30) = NULL,
+    @Email NVARCHAR(254) = NULL,
+    @Address NVARCHAR(255) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -149,17 +183,21 @@ BEGIN
         THROW 51001, 'No passenger account is linked to this login.', 1;
 
     UPDATE Personal.Person
-    SET PhoneNumber        = COALESCE(@PhoneNumber, PhoneNumber),
-        Email              = COALESCE(@Email, Email),
+    SET PhoneNumber = COALESCE(@PhoneNumber, PhoneNumber),
+        Email = COALESCE(@Email, Email),
         ResidentialAddress = COALESCE(@Address, ResidentialAddress)
     WHERE PersonID = (SELECT PersonID FROM Commercial.Passenger
                       WHERE PassengerID = @PassengerID);
 END
 GO
 
+-- Check-in for a ticket: optional new seat, optional luggage.
+-- The ban check is the important one: a banned passenger is refused even if
+-- the agent tries. Seat and luggage are written in one transaction, so we
+-- never end up with a bag but no seat.
 CREATE OR ALTER PROCEDURE Commercial.usp_CheckIn
-    @TicketID        INT,
-    @NewSeat         VARCHAR(5)   = NULL,
+    @TicketID INT,
+    @NewSeat VARCHAR(5) = NULL,
     @LuggageWeightKg DECIMAL(5,2) = NULL
 AS
 BEGIN
@@ -204,6 +242,8 @@ BEGIN
 END
 GO
 
+-- Adds a bag to a ticket, but only if the ticket is on one of the flights
+-- assigned to the agent, and if the passenger is not banned.
 CREATE OR ALTER PROCEDURE Commercial.usp_AddLuggage
     @TicketID INT,
     @WeightKg DECIMAL(5,2)
@@ -230,11 +270,13 @@ BEGIN
 END
 GO
 
+-- Adds a ban. The employee who adds it is read from UserAccount, so the
+-- caller cannot choose someone else's name.
 CREATE OR ALTER PROCEDURE Security.usp_AddBanEntry
     @PassengerID INT,
-    @ActiveFrom  DATE,
-    @ActiveTo    DATE,
-    @Reason      NVARCHAR(500)
+    @ActiveFrom DATE,
+    @ActiveTo DATE,
+    @Reason NVARCHAR(500)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -253,9 +295,10 @@ BEGIN
 END
 GO
 
+-- Gives a gate to a flight. Only a flight coordinator may call it.
 CREATE OR ALTER PROCEDURE Operational.usp_AssignGate
     @FlightID INT,
-    @GateID   INT
+    @GateID INT
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -268,10 +311,12 @@ BEGIN
 END
 GO
 
+-- Assigns an air employee to a flight with a crew role.
+-- The role is checked here as well as by the CHECK constraint.
 CREATE OR ALTER PROCEDURE Operational.usp_AssignCrew
-    @FlightID      INT,
+    @FlightID INT,
     @AirEmployeeID INT,
-    @CrewRole      VARCHAR(30)
+    @CrewRole VARCHAR(30)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -285,11 +330,13 @@ BEGIN
 END
 GO
 
+-- HR updates the contact data of an employee. The UPDATE goes through
+-- Employee, so a passenger ID passed by mistake finds no row.
 CREATE OR ALTER PROCEDURE Workforce.usp_UpdateStaffContact
-    @EmployeeID  INT,
-    @PhoneNumber VARCHAR(30)   = NULL,
-    @Email       NVARCHAR(254) = NULL,
-    @Address     NVARCHAR(255) = NULL
+    @EmployeeID INT,
+    @PhoneNumber VARCHAR(30) = NULL,
+    @Email NVARCHAR(254) = NULL,
+    @Address NVARCHAR(255) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -302,8 +349,8 @@ BEGIN
         THROW 51071, 'Employee not found.', 1;
 
     UPDATE p
-    SET p.PhoneNumber        = COALESCE(@PhoneNumber, p.PhoneNumber),
-        p.Email              = COALESCE(@Email, p.Email),
+    SET p.PhoneNumber = COALESCE(@PhoneNumber, p.PhoneNumber),
+        p.Email = COALESCE(@Email, p.Email),
         p.ResidentialAddress = COALESCE(@Address, p.ResidentialAddress)
     FROM Personal.Person AS p
     JOIN Workforce.Employee AS e ON e.PersonID = p.PersonID
@@ -311,9 +358,10 @@ BEGIN
 END
 GO
 
+-- Changes a salary. Only HR may call it, and the amount cannot be negative.
 CREATE OR ALTER PROCEDURE Workforce.usp_RaiseSalary
     @EmployeeID INT,
-    @NewSalary  DECIMAL(12,2)
+    @NewSalary DECIMAL(12,2)
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -331,10 +379,11 @@ GO
 PRINT 'Views and stored procedures created.';
 GO
 
-/* ============================================================================
-   INTEGRITY TRIGGERS
-   Ground and air staff are disjoint: an employee cannot appear in both tables.
-   ============================================================================ */
+-- ------------------------------------------------------------------
+-- Integrity triggers
+-- Ground and air staff are disjoint. A CHECK constraint cannot look at
+-- another table, so we use a trigger instead.
+-- ------------------------------------------------------------------
 CREATE OR ALTER TRIGGER Workforce.trg_GroundEmployee_NotAir
 ON Workforce.GroundEmployee
 AFTER INSERT, UPDATE

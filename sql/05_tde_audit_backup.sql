@@ -1,6 +1,12 @@
-/* ============================================================================
-   05_tde_audit_backup.sql : encryption at rest, auditing and a backup chain.
-   ============================================================================ */
+-- 05_tde_audit_backup.sql
+--
+-- Encryption at rest (TDE), auditing, and the backup chain.
+--
+-- TDE encrypts the data files on disk. The key that protects them is itself
+-- protected by a certificate, so the certificate has to be saved outside the
+-- database: without it, an encrypted backup cannot be restored, even by the
+-- administrator.
+
 USE master;
 GO
 
@@ -8,7 +14,10 @@ SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 GO
 
-/* ------------------------- TRANSPARENT DATA ENCRYPTION ------------------- */
+-- ------------------------------------------------------------------
+-- 1. Transparent Data Encryption
+-- Order matters: master key, certificate, then the database key.
+-- ------------------------------------------------------------------
 IF NOT EXISTS (SELECT 1 FROM sys.symmetric_keys WHERE name = '##MS_DatabaseMasterKey##')
     CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'Airport#2026!TDE';
 GO
@@ -44,7 +53,11 @@ IF @certExists = 0
             ENCRYPTION BY PASSWORD = 'Airport#2026!CertBackup');
 GO
 
-/* ------------------------------- AUDITING -------------------------------- */
+-- ------------------------------------------------------------------
+-- 2. Auditing
+-- The server audit writes to a file; the database specification says
+-- which tables are watched. We watch the passport and the ban list.
+-- ------------------------------------------------------------------
 USE AirportDB;
 GO
 IF EXISTS (SELECT 1 FROM sys.database_audit_specifications WHERE name = 'AirportDbAudit')
@@ -85,7 +98,11 @@ CREATE DATABASE AUDIT SPECIFICATION AirportDbAudit
 WITH (STATE = ON);
 GO
 
-/* -------------------------------- BACKUPS -------------------------------- */
+-- ------------------------------------------------------------------
+-- 3. Backups: full, differential and log
+-- With the full recovery model, the log backup is what limits data loss
+-- to the time since the last log backup.
+-- ------------------------------------------------------------------
 USE master;
 GO
 EXEC master.dbo.xp_create_subdir '/var/opt/mssql/data/backups';
@@ -108,11 +125,11 @@ GO
 
 /* Restore drill (run on a test instance, never over the live database):
    RESTORE DATABASE AirportDB_Test FROM DISK = '.../AirportDB_full.bak'
-     WITH MOVE 'AirportDB'     TO '/var/opt/mssql/data/AirportDB_Test.mdf',
+     WITH MOVE 'AirportDB' TO '/var/opt/mssql/data/AirportDB_Test.mdf',
           MOVE 'AirportDB_log' TO '/var/opt/mssql/data/AirportDB_Test.ldf',
           NORECOVERY, REPLACE;
    RESTORE DATABASE AirportDB_Test FROM DISK = '.../AirportDB_diff.bak' WITH NORECOVERY;
-   RESTORE LOG      AirportDB_Test FROM DISK = '.../AirportDB_log.trn'  WITH RECOVERY;
+   RESTORE LOG AirportDB_Test FROM DISK = '.../AirportDB_log.trn' WITH RECOVERY;
 */
 GO
 

@@ -1,7 +1,10 @@
-/* ============================================================================
-   07_demo_queries.sql : queries to show during the defence.
-   Read-only: nothing here changes the data.
-   ============================================================================ */
+-- 07_demo_queries.sql
+--
+-- The queries shown during the defence. Everything here is read-only.
+-- They answer the questions the jury usually asks: how full are the flights,
+-- who is banned, which licences have expired, and what does the audit trail
+-- look like.
+
 USE AirportDB;
 GO
 SET QUOTED_IDENTIFIER ON;
@@ -12,12 +15,12 @@ GO
 
 PRINT '--- Row counts ----------------------------------------------------------';
 SELECT 'Person' AS Entity, COUNT(*) AS Rows FROM Personal.Person
-UNION ALL SELECT 'Passport',      COUNT(*) FROM Personal.Passport
-UNION ALL SELECT 'Flight',        COUNT(*) FROM Operational.Flight
-UNION ALL SELECT 'Ticket',        COUNT(*) FROM Commercial.Ticket
-UNION ALL SELECT 'Luggage',       COUNT(*) FROM Commercial.Luggage
-UNION ALL SELECT 'Employee',      COUNT(*) FROM Workforce.Employee
-UNION ALL SELECT 'BanList',       COUNT(*) FROM Security.BanList;
+UNION ALL SELECT 'Passport', COUNT(*) FROM Personal.Passport
+UNION ALL SELECT 'Flight', COUNT(*) FROM Operational.Flight
+UNION ALL SELECT 'Ticket', COUNT(*) FROM Commercial.Ticket
+UNION ALL SELECT 'Luggage', COUNT(*) FROM Commercial.Luggage
+UNION ALL SELECT 'Employee', COUNT(*) FROM Workforce.Employee
+UNION ALL SELECT 'BanList', COUNT(*) FROM Security.BanList;
 
 PRINT '';
 PRINT '--- Flights with load factor (coordinator view) -------------------------';

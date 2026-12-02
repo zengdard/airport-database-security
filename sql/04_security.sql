@@ -1,7 +1,18 @@
-/* ============================================================================
-   04_security.sql : authentication, roles, least-privilege grants, masking and
-   row-level security.
-   ============================================================================ */
+-- 04_security.sql
+--
+-- Logins, database users, six roles, permissions, masking and row-level
+-- security. This is the file that follows the permission matrix of the
+-- report.
+--
+-- Two mechanisms are used here:
+-- 1. GRANT and DENY say what a role may do on a table or a column.
+-- 2. Some rules depend on the row itself ("my tickets", "the flights I am
+-- assigned to"). For those we use RLS: a small function decides, row by
+-- row, whether it is visible to the current login.
+--
+-- The script can be re-run on an existing database: each object is created
+-- only if it does not exist yet.
+
 USE master;
 GO
 
@@ -9,7 +20,10 @@ SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 GO
 
-/* ------------------------------- LOGINS ---------------------------------- */
+-- ------------------------------------------------------------------
+-- 1. Logins at server level
+-- A login is the account you connect with. Each demo user gets one.
+-- ------------------------------------------------------------------
 IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = 'demo_passenger')
     CREATE LOGIN demo_passenger WITH PASSWORD = 'Airport#2026!Demo', CHECK_POLICY = OFF;
 IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = 'demo_checkin')
@@ -29,7 +43,11 @@ GO
 USE AirportDB;
 GO
 
-/* ------------------------- USERS AND ROLES ------------------------------- */
+-- ------------------------------------------------------------------
+-- 2. Database users and roles
+-- The user is the same account inside AirportDB. The role groups the
+-- permissions; the user is added to one role.
+-- ------------------------------------------------------------------
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'demo_passenger')
     CREATE USER demo_passenger FOR LOGIN demo_passenger;
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'demo_checkin')
@@ -60,89 +78,76 @@ IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_dba' AND
     EXEC('CREATE ROLE role_dba AUTHORIZATION dbo;');
 GO
 
-/* --------------------------- ROLE MEMBERSHIP ----------------------------- */
-IF NOT EXISTS (SELECT 1 FROM sys.database_role_members rm
-               JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
-               JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
-               WHERE r.name = 'role_passenger' AND m.name = 'demo_passenger')
+-- 3. Put each user in the right role
+IF IS_ROLEMEMBER('role_passenger', 'demo_passenger') <> 1
     ALTER ROLE role_passenger ADD MEMBER demo_passenger;
-IF NOT EXISTS (SELECT 1 FROM sys.database_role_members rm
-               JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
-               JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
-               WHERE r.name = 'role_checkin_agent' AND m.name = 'demo_checkin')
+IF IS_ROLEMEMBER('role_checkin_agent', 'demo_checkin') <> 1
     ALTER ROLE role_checkin_agent ADD MEMBER demo_checkin;
-IF NOT EXISTS (SELECT 1 FROM sys.database_role_members rm
-               JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
-               JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
-               WHERE r.name = 'role_flight_coordinator' AND m.name = 'demo_coordinator')
+IF IS_ROLEMEMBER('role_flight_coordinator', 'demo_coordinator') <> 1
     ALTER ROLE role_flight_coordinator ADD MEMBER demo_coordinator;
-IF NOT EXISTS (SELECT 1 FROM sys.database_role_members rm
-               JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
-               JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
-               WHERE r.name = 'role_security_officer' AND m.name = 'demo_security')
+IF IS_ROLEMEMBER('role_security_officer', 'demo_security') <> 1
     ALTER ROLE role_security_officer ADD MEMBER demo_security;
-IF NOT EXISTS (SELECT 1 FROM sys.database_role_members rm
-               JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
-               JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
-               WHERE r.name = 'role_hr_manager' AND m.name = 'demo_hr')
+IF IS_ROLEMEMBER('role_hr_manager', 'demo_hr') <> 1
     ALTER ROLE role_hr_manager ADD MEMBER demo_hr;
-IF NOT EXISTS (SELECT 1 FROM sys.database_role_members rm
-               JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
-               JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
-               WHERE r.name = 'role_dba' AND m.name = 'demo_dba')
+IF IS_ROLEMEMBER('role_dba', 'demo_dba') <> 1
     ALTER ROLE role_dba ADD MEMBER demo_dba;
 GO
 
-/* ------------------------ GRANTS: PASSENGER ------------------------------ */
-GRANT EXECUTE ON Personal.usp_UpdateMyContact   TO role_passenger;
-GRANT SELECT  ON Personal.vw_MyProfile          TO role_passenger;
-GRANT SELECT  ON Commercial.vw_MyTickets        TO role_passenger;
-GRANT SELECT  ON Operational.vw_MyFlights       TO role_passenger;
-GRANT SELECT  ON Commercial.Ticket              TO role_passenger;   -- filtered by RLS
+-- 4. Permissions, role by role
+-- A comment above each block says what the role is allowed to do.
+-- ------------------------------------------------------------------
+-- Passenger: own profile, own tickets, own flights.
+GRANT EXECUTE ON Personal.usp_UpdateMyContact TO role_passenger;
+GRANT SELECT ON Personal.vw_MyProfile TO role_passenger;
+GRANT SELECT ON Commercial.vw_MyTickets TO role_passenger;
+GRANT SELECT ON Operational.vw_MyFlights TO role_passenger;
+GRANT SELECT ON Commercial.Ticket TO role_passenger; -- filtered by RLS
 GO
 
-/* ----------------------- GRANTS: CHECK-IN AGENT -------------------------- */
-GRANT EXECUTE ON Commercial.usp_CheckIn         TO role_checkin_agent;
-GRANT EXECUTE ON Commercial.usp_AddLuggage      TO role_checkin_agent;
-GRANT SELECT  ON Operational.vw_AgentPassengerList TO role_checkin_agent;
-GRANT SELECT  ON Security.vw_PassengerBanStatus TO role_checkin_agent;
-GRANT SELECT  ON Commercial.Ticket              TO role_checkin_agent;  -- RLS: assigned flights
-GRANT UPDATE (SeatNumber) ON Commercial.Ticket  TO role_checkin_agent;  -- RLS: assigned flights
-GRANT SELECT  ON Operational.Flight (FlightID, FlightNumber, DepartureTime, Status, DelayMinutes, GateID)
+-- Check-in agent: the flights assigned to them, and the ban yes/no.
+GRANT EXECUTE ON Commercial.usp_CheckIn TO role_checkin_agent;
+GRANT EXECUTE ON Commercial.usp_AddLuggage TO role_checkin_agent;
+GRANT SELECT ON Operational.vw_AgentPassengerList TO role_checkin_agent;
+GRANT SELECT ON Security.vw_PassengerBanStatus TO role_checkin_agent;
+GRANT SELECT ON Commercial.Ticket TO role_checkin_agent; -- RLS: assigned flights
+GRANT UPDATE (SeatNumber) ON Commercial.Ticket TO role_checkin_agent; -- RLS: assigned flights
+GRANT SELECT ON Operational.Flight (FlightID, FlightNumber, DepartureTime, Status, DelayMinutes, GateID)
       TO role_checkin_agent;
-GRANT SELECT  ON Operational.Gate               TO role_checkin_agent;
-GRANT SELECT  ON Operational.Terminal           TO role_checkin_agent;
+GRANT SELECT ON Operational.Gate TO role_checkin_agent;
+GRANT SELECT ON Operational.Terminal TO role_checkin_agent;
 GO
 
-/* --------------------- GRANTS: FLIGHT COORDINATOR ------------------------ */
-GRANT SELECT, INSERT, UPDATE ON Operational.Flight     TO role_flight_coordinator;
+-- Flight coordinator: plans flights and crew, but sees no passenger.
+GRANT SELECT, INSERT, UPDATE ON Operational.Flight TO role_flight_coordinator;
 GRANT SELECT, INSERT, UPDATE ON Operational.CrewMember TO role_flight_coordinator;
-GRANT SELECT ON Operational.Plane    TO role_flight_coordinator;
-GRANT SELECT ON Operational.Route    TO role_flight_coordinator;
-GRANT SELECT ON Operational.Airport  TO role_flight_coordinator;
+GRANT SELECT ON Operational.Plane TO role_flight_coordinator;
+GRANT SELECT ON Operational.Route TO role_flight_coordinator;
+GRANT SELECT ON Operational.Airport TO role_flight_coordinator;
 GRANT SELECT ON Operational.Terminal TO role_flight_coordinator;
-GRANT SELECT ON Operational.Gate     TO role_flight_coordinator;
-GRANT SELECT ON Operational.vw_FlightLoad      TO role_flight_coordinator;
-GRANT SELECT ON Workforce.vw_CrewDirectory     TO role_flight_coordinator;
-GRANT EXECUTE ON Operational.usp_AssignGate    TO role_flight_coordinator;
-GRANT EXECUTE ON Operational.usp_AssignCrew    TO role_flight_coordinator;
+GRANT SELECT ON Operational.Gate TO role_flight_coordinator;
+GRANT SELECT ON Operational.vw_FlightLoad TO role_flight_coordinator;
+GRANT SELECT ON Workforce.vw_CrewDirectory TO role_flight_coordinator;
+GRANT EXECUTE ON Operational.usp_AssignGate TO role_flight_coordinator;
+GRANT EXECUTE ON Operational.usp_AssignCrew TO role_flight_coordinator;
 -- aggregate only: no access to who is on board
 DENY SELECT ON Commercial.Ticket TO role_flight_coordinator;
-DENY SELECT ON Personal.Person   TO role_flight_coordinator;
+DENY SELECT ON Personal.Person TO role_flight_coordinator;
 GO
 
-/* ---------------------- GRANTS: SECURITY OFFICER ------------------------- */
-GRANT SELECT ON Personal.Person     TO role_security_officer;
-GRANT SELECT ON Personal.Passport   TO role_security_officer;
-GRANT SELECT ON Operational.Flight  TO role_security_officer;
+-- Security officer: passports in clear text, bans, but no deletion.
+GRANT SELECT ON Personal.Person TO role_security_officer;
+GRANT SELECT ON Personal.Passport TO role_security_officer;
+GRANT SELECT ON Operational.Flight TO role_security_officer;
 GRANT UNMASK TO role_security_officer;
 GRANT SELECT, INSERT, UPDATE ON Security.BanList TO role_security_officer;
-GRANT SELECT ON Operational.vw_FlightManifest    TO role_security_officer;
-GRANT EXECUTE ON Security.usp_AddBanEntry        TO role_security_officer;
+GRANT SELECT ON Operational.vw_FlightManifest TO role_security_officer;
+GRANT EXECUTE ON Security.usp_AddBanEntry TO role_security_officer;
 DENY DELETE ON Security.BanList TO role_security_officer;
 GO
 
-/* ------------------------- GRANTS: HR MANAGER ---------------------------- */
+-- HR manager: the workforce, not the passengers.
+-- REVOKE removes the SELECT on Person that the Workforce schema grant
+-- would otherwise give; the staff view is the way in.
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::Workforce TO role_hr_manager;
 REVOKE SELECT ON Personal.Person FROM role_hr_manager;
 GRANT SELECT ON Workforce.vw_StaffProfiles TO role_hr_manager;
@@ -152,31 +157,33 @@ GRANT EXECUTE ON Workforce.usp_UpdateStaffContact TO role_hr_manager;
 DENY SELECT ON Personal.Passport TO role_hr_manager;
 GO
 
-/* ------------------- TECHNICAL TEST ACCOUNT (masking) -------------------- */
+-- Test account for the masking demonstration: it sees the document
+-- numbers, but the database replaces the middle characters.
 GRANT SELECT ON Personal.Passport TO demo_reader;
 GO
 
-/* --------------------------- GRANTS: DBA --------------------------------- */
-IF NOT EXISTS (SELECT 1 FROM sys.database_role_members rm
-               JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
-               JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
-               WHERE r.name = 'db_ddladmin' AND m.name = 'demo_dba')
+-- DBA: can maintain the database, but not read the business data.
+-- The DENY lines are what make the separation real.
+IF IS_ROLEMEMBER('db_ddladmin', 'demo_dba') <> 1
     ALTER ROLE db_ddladmin ADD MEMBER demo_dba;
-IF NOT EXISTS (SELECT 1 FROM sys.database_role_members rm
-               JOIN sys.database_principals r ON r.principal_id = rm.role_principal_id
-               JOIN sys.database_principals m ON m.principal_id = rm.member_principal_id
-               WHERE r.name = 'db_backupoperator' AND m.name = 'demo_dba')
+IF IS_ROLEMEMBER('db_backupoperator', 'demo_dba') <> 1
     ALTER ROLE db_backupoperator ADD MEMBER demo_dba;
 GRANT VIEW DEFINITION TO role_dba;
-DENY SELECT ON Personal.Person      TO role_dba;
-DENY SELECT ON Personal.Passport    TO role_dba;
+DENY SELECT ON Personal.Person TO role_dba;
+DENY SELECT ON Personal.Passport TO role_dba;
 DENY SELECT ON Commercial.Passenger TO role_dba;
-DENY SELECT ON Commercial.Ticket    TO role_dba;
-DENY SELECT ON Workforce.Employee   TO role_dba;
-DENY SELECT ON Security.BanList     TO role_dba;
+DENY SELECT ON Commercial.Ticket TO role_dba;
+DENY SELECT ON Workforce.Employee TO role_dba;
+DENY SELECT ON Security.BanList TO role_dba;
 GO
 
-/* ------------------- AUDIT TRAIL ACCESS FOR THE DBA ---------------------- */
+-- ------------------------------------------------------------------
+-- 5. Audit trail for the DBA
+-- Reading the audit file needs CONTROL SERVER, which a DBA should not
+-- have. So we sign one procedure with a certificate: the certificate
+-- login holds CONTROL SERVER, and the signature gives that permission
+-- to this procedure only. The DBA just gets EXECUTE on it.
+-- ------------------------------------------------------------------
 /* sys.fn_get_audit_file requires CONTROL SERVER. The trail is exposed by a
    signed procedure in master: a certificate login carries CONTROL SERVER, the
    signature lends that permission to this one module only, and the DBA login
@@ -222,7 +229,11 @@ GO
 USE AirportDB;
 GO
 
-/* ------------------------------ MASKING ---------------------------------- */
+-- ------------------------------------------------------------------
+-- 6. Masking
+-- A masked column is stored normally; only the result of a SELECT is
+-- changed, and only for users without UNMASK.
+-- ------------------------------------------------------------------
 IF NOT EXISTS (SELECT 1 FROM sys.masked_columns
                WHERE object_id = OBJECT_ID('Personal.Passport') AND name = 'DocumentNumber')
     EXEC(N'ALTER TABLE Personal.Passport ALTER COLUMN DocumentNumber ADD MASKED WITH (FUNCTION = ''partial(2,"****",2)'');');
@@ -236,7 +247,12 @@ IF NOT EXISTS (SELECT 1 FROM sys.masked_columns
     EXEC(N'ALTER TABLE Personal.Person ALTER COLUMN PhoneNumber ADD MASKED WITH (FUNCTION = ''partial(3,"****",2)'');');
 GO
 
-/* -------------------------- ROW-LEVEL SECURITY --------------------------- */
+-- ------------------------------------------------------------------
+-- 7. Row-level security
+-- The function below is called by SQL Server for every row of Ticket.
+-- It returns 1 when the current login may see the row. The policy then
+-- filters SELECT and blocks INSERT/UPDATE on rows outside the scope.
+-- ------------------------------------------------------------------
 IF EXISTS (SELECT 1 FROM sys.security_policies WHERE name = 'TicketAccessPolicy')
     DROP SECURITY POLICY Security.TicketAccessPolicy;
 IF OBJECT_ID('Security.fn_TicketFilter') IS NOT NULL
@@ -262,8 +278,8 @@ GO
 
 CREATE SECURITY POLICY Security.TicketAccessPolicy
     ADD FILTER PREDICATE Security.fn_TicketFilter(PassengerID, FlightID) ON Commercial.Ticket,
-    ADD BLOCK PREDICATE  Security.fn_TicketFilter(PassengerID, FlightID) ON Commercial.Ticket AFTER INSERT,
-    ADD BLOCK PREDICATE  Security.fn_TicketFilter(PassengerID, FlightID) ON Commercial.Ticket AFTER UPDATE
+    ADD BLOCK PREDICATE Security.fn_TicketFilter(PassengerID, FlightID) ON Commercial.Ticket AFTER INSERT,
+    ADD BLOCK PREDICATE Security.fn_TicketFilter(PassengerID, FlightID) ON Commercial.Ticket AFTER UPDATE
 WITH (STATE = ON);
 GO
 

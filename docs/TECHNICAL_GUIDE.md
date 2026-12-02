@@ -15,19 +15,24 @@ Everything here is in the repository; no prior SQL Server knowledge is assumed.
 | Demo client | DBeaver Community (SQL Server driver) |
 
 ```
+sql/00_database.sql          create AirportDB + 5 schemas
+sql/01_schema.sql            22 tables, keys, CHECKs, indexes
+sql/02_seed.sql              15 people, 12 flights, 15 tickets, 8 employees, bans
+sql/03_views_procedures.sql  9 views + 8 stored procedures + 2 triggers
+sql/04_security.sql          logins, roles, GRANT/DENY, RLS, masking, audit reader
+sql/05_tde_audit_backup.sql  TDE, certificate, audit, full/diff/log backups
+sql/06_tests.sql             36 PASS/FAIL checks
+sql/07_demo_queries.sql      read-only queries for the defence
+run_all.sh                   runs 00 → 06 in order
 db/AirportDB_full.bak        full backup: schema, seed data, roles, RLS, masking, TDE
 db/AirportTDECert.cer/.key   TDE certificate, required to restore the backup
 db/restore.sh                restores the backup and recreates logins and audit
-db/README.md                 start the server, restore, connect, inspect
 demo/                        DBeaver guide, queries, video
-docs/                        GDPR analysis, this guide, test results, presentation plan
-slides/                      presentation (PPTX, PDF), speaker notes
 ```
 
-The submission ships the database, not the scripts that build it. The source
-scripts (`sql/00`–`07`, `run_all.sh`) stay in the development repository; every
-object they create is inside the backup. Logins, the server audit and the signed
-audit reader are server-level, so `restore.sh` recreates them.
+There are two ways to get the same database: run the scripts in order, or
+restore the backup. Logins, the server audit and the signed audit reader are
+server-level, so `run_all.sh` and `restore.sh` both recreate them.
 
 Schemas: `Personal`, `Operational`, `Commercial`, `Security`, `Workforce`.
 
@@ -47,6 +52,9 @@ docker run -d --name airport-sql -p 14333:1433 \
 `restore.sh` restores `AirportDB` from the TDE-encrypted backup, then recreates
 the demo logins and the server-side audit objects. Running it again resets the
 database to its seed state.
+
+To rebuild from the scripts instead, use `./run_all.sh` on an empty instance:
+it runs `sql/00` to `sql/06` in order and stops at the first error.
 
 Open a session:
 
@@ -200,15 +208,20 @@ audit reader. `DENY SELECT` on `Person`, `Passport`, `Passenger`, `Ticket`, `Emp
 
 ## 6. Tests
 
-The test suite runs 36 checks against the restored database, grouped by role:
+`sql/06_tests.sql` runs 36 checks against the database, grouped by role:
 passenger (own rows), agent (assigned flights, ban flag, check-in), coordinator
 (aggregates only), security officer (unmasked, no delete), HR (workforce, no
 passports), DBA (no business data, audit reader), masking, and platform state
 (22 tables, TDE encrypted, audits enabled, backup on disk).
 
+```bash
+docker exec -i airport-sql /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P 'Airport#2026!Demo' -C -b -I -f 65001 < sql/06_tests.sql
+```
+
 The result of the last full run is in `docs/test_results.txt`: 36 lines `PASS`,
-no `FAIL`. The checks can be replayed one by one from a client by connecting as
-each demo login — `db/README.md` gives a few of them.
+no `FAIL`. The checks can also be replayed one by one from a client by
+connecting as each demo login — `db/README.md` gives a few of them.
 
 ---
 

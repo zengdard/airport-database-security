@@ -11,9 +11,10 @@ Three things live here:
    security, dynamic data masking, TDE and auditing are inside the backup;
 3. a **two-user demo video** and the DBeaver queries used to record it.
 
-Everything is restored with one command, `./db/restore.sh`. The SQL scripts that
-build the database are kept in the development repository and are not part of the
-submission: the database itself is the deliverable.
+The database can be used in two ways: restore the backup with `./db/restore.sh`
+to get a working copy in one command, or read and run the scripts in `sql/`
+(00 to 07) to rebuild it step by step. The scripts are written to be read: each
+file starts with a short explanation of what it does and why.
 
 ---
 
@@ -43,6 +44,16 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 
 | File | Content |
 |---|---|
+| `sql/README.md` | Reading order, how to run one file, expected result |
+| `sql/00_database.sql` | Creates `AirportDB`, the five schemas and the recovery options |
+| `sql/01_schema.sql` | The 19 entities, keys, CHECK constraints and filtered unique indexes |
+| `sql/02_seed.sql` | 15 people, 12 flights, 15 tickets, 8 employees, bans and accounts |
+| `sql/03_views_procedures.sql` | Nine views, eight stored procedures, two integrity triggers |
+| `sql/04_security.sql` | Logins, six roles, GRANT/DENY, masking, RLS and the signed audit reader |
+| `sql/05_tde_audit_backup.sql` | TDE + certificate, server and database audits, full/diff/log backups |
+| `sql/06_tests.sql` | 36 automated PASS/FAIL checks, role by role |
+| `sql/07_demo_queries.sql` | Read-only queries for the defence |
+| `run_all.sh` | Runs 00 to 06 in order inside the container |
 | `db/AirportDB_full.bak` | Full compressed backup of `AirportDB` (TDE-encrypted) |
 | `db/AirportTDECert.cer`, `.key` | TDE certificate and private key, needed to restore |
 | `db/restore.sh` | Restores the backup, recreates the logins, the server audit and the signed audit reader |
@@ -54,9 +65,10 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 | `docs/PRESENTATION_PLAN.md` | 15-minute plan: timeline, slide prompts, GDPR/NIS2 segment, demo, Q&A |
 
 The backup contains the complete schema, the seed data, the six roles and their
-`GRANT`/`DENY` rights, the RLS policy, the masking rules, the database audit
-specification and the TDE-encrypted data. Logins and the server audit are
-server-level objects and are recreated by `db/restore.sh`.
+`GRANT`/`DENY` rights, the RLS policy, the masking rules and the TDE-encrypted
+data — the same objects the scripts create. Logins, the server audit and the
+certificate for the signed audit procedure are server-level objects, so both
+`run_all.sh` and `db/restore.sh` recreate them.
 
 ### Result of the last clean run
 
@@ -105,6 +117,9 @@ docker run -d --name airport-sql -p 14333:1433 \
 ./db/restore.sh
 ```
 
+To rebuild from the scripts instead of the backup, run `./run_all.sh`: same
+result, but each file is executed in order and prints what it created.
+
 Then open the database from any SQL client (DBeaver: `localhost:14333`,
 database `AirportDB`, user `demo_checkin`, password `Airport#2026!Demo`,
 `trustServerCertificate=true` and `encrypt=false` in the driver properties).
@@ -130,7 +145,7 @@ REVERT;
 Reset to the seed state:
 
 ```bash
-./db/restore.sh
+./db/restore.sh      # or: drop AirportDB and run ./run_all.sh again
 ```
 
 ### Two-user demo (video)
