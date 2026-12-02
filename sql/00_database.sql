@@ -24,9 +24,12 @@ GO
 USE AirportDB;
 GO
 
-IF SCHEMA_ID('Personal') IS NULL EXEC('CREATE SCHEMA Personal    AUTHORIZATION dbo;');
+-- CREATE SCHEMA must be the first statement of a batch, and it is not
+-- accepted directly after IF. The usual trick is to run it through EXEC:
+-- the string becomes its own small batch.
+IF SCHEMA_ID('Personal') IS NULL EXEC('CREATE SCHEMA Personal AUTHORIZATION dbo;');
 IF SCHEMA_ID('Operational') IS NULL EXEC('CREATE SCHEMA Operational AUTHORIZATION dbo;');
-IF SCHEMA_ID('Commercial') IS NULL EXEC('CREATE SCHEMA Commercial  AUTHORIZATION dbo;');
-IF SCHEMA_ID('Security') IS NULL EXEC('CREATE SCHEMA Security    AUTHORIZATION dbo;');
-IF SCHEMA_ID('Workforce') IS NULL EXEC('CREATE SCHEMA Workforce   AUTHORIZATION dbo;');
+IF SCHEMA_ID('Commercial') IS NULL EXEC('CREATE SCHEMA Commercial AUTHORIZATION dbo;');
+IF SCHEMA_ID('Security') IS NULL EXEC('CREATE SCHEMA Security AUTHORIZATION dbo;');
+IF SCHEMA_ID('Workforce') IS NULL EXEC('CREATE SCHEMA Workforce AUTHORIZATION dbo;');
 GO

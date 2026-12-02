@@ -36,7 +36,7 @@ IF @actual = 0 PRINT 'PASS  RLS hides another passenger''s tickets'
 ELSE PRINT 'FAIL  RLS leaked ' + CAST(@actual AS VARCHAR(10)) + ' foreign tickets';
 
 EXECUTE AS USER = 'demo_passenger';
-SET @actual = (SELECT COUNT(*) FROM Personal.vw_MyProfile);
+SET @actual = (SELECT COUNT(*) FROM Personal.MyProfile);
 REVERT;
 IF @actual = 1 PRINT 'PASS  passenger sees exactly their own profile'
 ELSE PRINT 'FAIL  passenger profile rows = ' + CAST(@actual AS VARCHAR(10));
@@ -51,7 +51,7 @@ IF @actual = @expected PRINT 'PASS  agent sees the 8 tickets of flights 1-3'
 ELSE PRINT 'FAIL  agent sees ' + CAST(@actual AS VARCHAR(10)) + ' tickets, expected 8';
 
 EXECUTE AS USER = 'demo_checkin';
-SET @actual = (SELECT COUNT(*) FROM Operational.vw_AgentPassengerList);
+SET @actual = (SELECT COUNT(*) FROM Operational.AgentPassengerList);
 REVERT;
 IF @actual = 8 PRINT 'PASS  agent passenger list returns 8 rows'
 ELSE PRINT 'FAIL  agent passenger list rows = ' + CAST(@actual AS VARCHAR(10));
@@ -70,25 +70,25 @@ IF @actual = 0 PRINT 'PASS  RLS block predicate prevents update outside scope'
 ELSE PRINT 'FAIL  agent updated ' + CAST(@actual AS VARCHAR(10)) + ' out-of-scope rows';
 
 EXECUTE AS USER = 'demo_checkin';
-SET @actual = (SELECT IsBanned FROM Security.vw_PassengerBanStatus WHERE PassengerID = 6);
+SET @actual = (SELECT IsBanned FROM Security.PassengerBanStatus WHERE PassengerID = 6);
 REVERT;
 IF @actual = 1 PRINT 'PASS  agent sees the ban status of passenger 6'
 ELSE PRINT 'FAIL  ban status for passenger 6 = ' + CAST(@actual AS VARCHAR(10));
 
 EXECUTE AS USER = 'demo_checkin';
-SET @actual = (SELECT IsBanned FROM Security.vw_PassengerBanStatus WHERE PassengerID = 4);
+SET @actual = (SELECT IsBanned FROM Security.PassengerBanStatus WHERE PassengerID = 4);
 REVERT;
 IF @actual = 0 PRINT 'PASS  expired ban is not reported as active'
 ELSE PRINT 'FAIL  expired ban reported as active';
 
 EXECUTE AS USER = 'demo_checkin';
-SET @actual = (SELECT COUNT(*) FROM Security.vw_PassengerBanStatus);
+SET @actual = (SELECT COUNT(*) FROM Security.PassengerBanStatus);
 REVERT;
 IF @actual = 7 PRINT 'PASS  ban-status view returns only the 7 passengers of assigned flights'
 ELSE PRINT 'FAIL  ban-status view returns ' + CAST(@actual AS VARCHAR(10)) + ' passengers';
 
 EXECUTE AS USER = 'demo_checkin';
-SET @actual = (SELECT COUNT(*) FROM Security.vw_PassengerBanStatus WHERE PassengerID = 7);
+SET @actual = (SELECT COUNT(*) FROM Security.PassengerBanStatus WHERE PassengerID = 7);
 REVERT;
 IF @actual = 0 PRINT 'PASS  ban-status view hides a passenger on an unassigned flight'
 ELSE PRINT 'FAIL  ban-status view leaked a passenger on an unassigned flight';
@@ -108,7 +108,7 @@ PRINT '=== 3. Check-in procedure: ban list is enforced ========================'
 BEGIN TRANSACTION;
 EXECUTE AS USER = 'demo_checkin';
 BEGIN TRY
-    EXEC Commercial.usp_CheckIn @TicketID = 7; -- passenger 6 is banned
+    EXEC Commercial.CheckIn @TicketID = 7; -- passenger 6 is banned
     PRINT 'FAIL  check-in of a banned passenger succeeded';
 END TRY
 BEGIN CATCH
@@ -120,7 +120,7 @@ ROLLBACK TRANSACTION;
 BEGIN TRANSACTION;
 EXECUTE AS USER = 'demo_checkin';
 BEGIN TRY
-    EXEC Commercial.usp_CheckIn @TicketID = 1, @NewSeat = '12B', @LuggageWeightKg = 21.5;
+    EXEC Commercial.CheckIn @TicketID = 1, @NewSeat = '12B', @LuggageWeightKg = 21.5;
     PRINT 'PASS  check-in of a valid passenger succeeds';
 END TRY
 BEGIN CATCH
@@ -132,7 +132,7 @@ ROLLBACK TRANSACTION;
 BEGIN TRANSACTION;
 EXECUTE AS USER = 'demo_checkin';
 BEGIN TRY
-    EXEC Commercial.usp_AddLuggage @TicketID = 7, @WeightKg = 10; -- banned passenger
+    EXEC Commercial.AddLuggage @TicketID = 7, @WeightKg = 10; -- banned passenger
     PRINT 'FAIL  luggage accepted for a banned passenger';
 END TRY
 BEGIN CATCH
@@ -144,7 +144,7 @@ ROLLBACK TRANSACTION;
 DECLARE @seatBefore VARCHAR(5) = (SELECT SeatNumber FROM Commercial.Ticket WHERE TicketID = 1);
 EXECUTE AS USER = 'demo_checkin';
 BEGIN TRY
-    EXEC Commercial.usp_CheckIn @TicketID = 1, @NewSeat = '11Z', @LuggageWeightKg = 0;
+    EXEC Commercial.CheckIn @TicketID = 1, @NewSeat = '11Z', @LuggageWeightKg = 0;
     PRINT 'FAIL  invalid luggage accepted';
 END TRY
 BEGIN CATCH
@@ -159,13 +159,13 @@ PRINT '';
 PRINT '=== 4. Flight coordinator: aggregate only ==============================';
 SET @expected = 12;
 EXECUTE AS USER = 'demo_coordinator';
-SET @actual = (SELECT COUNT(*) FROM Operational.vw_FlightLoad);
+SET @actual = (SELECT COUNT(*) FROM Operational.FlightLoad);
 REVERT;
 IF @actual = @expected PRINT 'PASS  coordinator reads 12 flight-load aggregates'
 ELSE PRINT 'FAIL  flight-load rows = ' + CAST(@actual AS VARCHAR(10));
 
 EXECUTE AS USER = 'demo_coordinator';
-SET @actual = (SELECT SUM(TicketsSold) FROM Operational.vw_FlightLoad);
+SET @actual = (SELECT SUM(TicketsSold) FROM Operational.FlightLoad);
 REVERT;
 IF @actual = 15 PRINT 'PASS  load factor counts all 15 tickets'
 ELSE PRINT 'FAIL  load factor counts ' + CAST(ISNULL(@actual, 0) AS VARCHAR(10)) + ' tickets';
@@ -189,7 +189,7 @@ IF @text = 'P1234567' PRINT 'PASS  security officer reads the unmasked document 
 ELSE PRINT 'FAIL  unexpected value: ' + @text;
 
 EXECUTE AS USER = 'demo_security';
-SET @actual = (SELECT COUNT(*) FROM Operational.vw_FlightManifest);
+SET @actual = (SELECT COUNT(*) FROM Operational.FlightManifest);
 REVERT;
 IF @actual = 15 PRINT 'PASS  security officer reads the 15-row manifest'
 ELSE PRINT 'FAIL  manifest rows = ' + CAST(@actual AS VARCHAR(10));
@@ -224,7 +224,7 @@ END CATCH
 REVERT;
 
 EXECUTE AS USER = 'demo_hr';
-SET @actual = (SELECT COUNT(*) FROM Workforce.vw_StaffProfiles);
+SET @actual = (SELECT COUNT(*) FROM Workforce.StaffProfiles);
 REVERT;
 IF @actual = 8 PRINT 'PASS  HR reads the 8 staff profiles through the view'
 ELSE PRINT 'FAIL  staff profiles = ' + CAST(@actual AS VARCHAR(10));
@@ -280,7 +280,7 @@ PRINT '=== 9. Report Figure 2: the remaining rights ==========================='
 BEGIN TRANSACTION;
 EXECUTE AS USER = 'demo_hr';
 BEGIN TRY
-    EXEC Workforce.usp_UpdateStaffContact @EmployeeID = 1, @PhoneNumber = '+352 0000 0000';
+    EXEC Workforce.UpdateStaffContact @EmployeeID = 1, @PhoneNumber = '+352 0000 0000';
     PRINT 'PASS  HR updates a staff contact through the procedure';
 END TRY
 BEGIN CATCH
@@ -312,7 +312,7 @@ CREATE TABLE #audit (event_time DATETIME2(7), LoginName SYSNAME, action_id VARCH
 WAITFOR DELAY '00:00:02';
 EXECUTE AS LOGIN = 'demo_dba';
 BEGIN TRY
-    INSERT INTO #audit EXEC master.dbo.usp_ReadAuditTrail @Top = 5;
+    INSERT INTO #audit EXEC master.dbo.ReadAuditTrail @Top = 5;
     SET @actual = (SELECT COUNT(*) FROM #audit);
     IF @actual > 0 PRINT 'PASS  DBA reads the audit trail through the procedure'
     ELSE PRINT 'FAIL  DBA audit trail returned no rows';

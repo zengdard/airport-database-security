@@ -87,7 +87,7 @@ certificate for the signed audit procedure are server-level objects, so both
 | `demo_checkin` | `role_checkin_agent` | Claire Muller (E1) | See the 8 tickets of flights 1–3, change seats there, check in, add luggage, see banned yes/no | See unassigned flights, ban reasons, passport data |
 | `demo_coordinator` | `role_flight_coordinator` | Thomas Becker (E4) | Plan flights, assign gates and crew, read load factors | Read individual tickets or passenger identity (DENY) |
 | `demo_security` | `role_security_officer` | Jan Kowalski (E2) | Read passports unmasked, read/create/update bans, read manifests and all flights | Delete a ban entry |
-| `demo_hr` | `role_hr_manager` | Fatima Zahra (E3) | Full workforce CRUD, salaries, staff profiles via `vw_StaffProfiles` and `usp_UpdateStaffContact` | Read passports (DENY) |
+| `demo_hr` | `role_hr_manager` | Fatima Zahra (E3) | Full workforce CRUD, salaries, staff profiles via `StaffProfiles` and `UpdateStaffContact` | Read passports (DENY) |
 | `demo_dba` | `role_dba` | — | DDL, backups, audit review (signed procedure), definitions | Read personal, commercial, salary or ban data (DENY) |
 | `demo_reader` | — | — | Read passports **masked** (test account) | Unmask |
 
@@ -97,13 +97,13 @@ All demo logins use the password `Airport#2026!Demo` — local container only.
 
 | Rule from the report | Implementation |
 |---|---|
-| Passenger sees only their own tickets | `RLS` filter predicate on `Commercial.Ticket` + `vw_MyTickets` |
-| Agent sees only passengers of assigned flights | `RLS` filter + `Security.AgentFlightAssignment` + `vw_AgentPassengerList` |
-| Agent sees banned yes/no, never the reason | `vw_PassengerBanStatus` exposes the flag, filtered by assigned flights; `DENY` on `BanList` |
-| HR sees staff, never passengers | `Workforce.vw_StaffProfiles`; `SELECT` on `Personal.Person` revoked |
-| Coordinator sees only aggregate figures | `vw_FlightLoad` (ownership chaining) + `DENY SELECT` on `Commercial.Ticket` |
+| Passenger sees only their own tickets | `RLS` filter predicate on `Commercial.Ticket` + `MyTickets` |
+| Agent sees only passengers of assigned flights | `RLS` filter + `Security.AgentFlightAssignment` + `AgentPassengerList` |
+| Agent sees banned yes/no, never the reason | `PassengerBanStatus` exposes the flag, filtered by assigned flights; `DENY` on `BanList` |
+| HR sees staff, never passengers | `Workforce.StaffProfiles`; `SELECT` on `Personal.Person` revoked |
+| Coordinator sees only aggregate figures | `FlightLoad` (ownership chaining) + `DENY SELECT` on `Commercial.Ticket` |
 | DBA cannot read business data | `DENY SELECT` on the sensitive tables; DDL, backup and a signed audit reader |
-| Ban is attributable | `BanList.AddedByEmployeeID` is mandatory and filled by `usp_AddBanEntry` |
+| Ban is attributable | `BanList.AddedByEmployeeID` is mandatory and filled by `AddBanEntry` |
 
 ### Restore and connect
 
@@ -138,7 +138,7 @@ Useful inside `sqlcmd`:
 ```sql
 USE AirportDB;
 EXECUTE AS USER = 'demo_checkin';
-SELECT * FROM Operational.vw_AgentPassengerList;
+SELECT * FROM Operational.AgentPassengerList;
 REVERT;
 ```
 
@@ -171,7 +171,7 @@ read a passport, or the security officer trying to delete a ban.
 ### Audit access for the DBA
 
 `sys.fn_get_audit_file` needs `CONTROL SERVER`, which a least-privilege DBA should not have.
-The design therefore signs `master.dbo.usp_ReadAuditTrail` with a certificate whose login
+The design therefore signs `master.dbo.ReadAuditTrail` with a certificate whose login
 holds `CONTROL SERVER`; the signature lends the permission to that one module, and
 `demo_dba` only receives `EXECUTE` on it. `db/restore.sh` recreates that certificate, the
 signature and the login after a restore, because they live in `master` and are not part of

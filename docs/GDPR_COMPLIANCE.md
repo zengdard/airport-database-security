@@ -66,7 +66,7 @@ No marketing or profiling purpose is implemented, so no consent is collected for
 | Lawfulness, fairness, transparency | Privacy notice to be added | No notice or layered information in the project |
 | Purpose limitation | One schema per business group; no secondary use | Not documented in a record of processing |
 | Data minimisation | Views expose only the columns a role needs; `DEMO` rights are narrow | `Person` stores place of birth, sex and full address; confirm necessity |
-| Accuracy | `usp_UpdateMyContact`, HR update procedure | No data-quality or correction workflow for passengers |
+| Accuracy | `UpdateMyContact`, HR update procedure | No data-quality or correction workflow for passengers |
 | Storage limitation | None automated | No retention job or purge procedure |
 | Integrity and confidentiality | RLS, DDM, TDE, roles, audit, backups | Key management and access reviews to formalise |
 | Accountability | Audit trail, tests, this analysis | Record of processing (Art. 30) and DPIA to write |
@@ -77,8 +77,8 @@ No marketing or profiling purpose is implemented, so no consent is collected for
 
 | Right | Supported today | To build |
 |---|---|---|
-| Access (Art. 15) | `Personal.vw_MyProfile` returns the caller's own row | A full export across tickets, luggage and audit |
-| Rectification (Art. 16) | `Personal.usp_UpdateMyContact`; `Workforce.usp_UpdateStaffContact` | A correction request workflow and traceability |
+| Access (Art. 15) | `Personal.MyProfile` returns the caller's own row | A full export across tickets, luggage and audit |
+| Rectification (Art. 16) | `Personal.UpdateMyContact`; `Workforce.UpdateStaffContact` | A correction request workflow and traceability |
 | Erasure (Art. 17) | Not implemented | Anonymisation procedure; legal retention blocks deletion of tickets and payroll |
 | Restriction (Art. 18) | Not implemented | A restriction flag and a rule that excludes the row from normal processing |
 | Portability (Art. 20) | Not implemented | A structured export (CSV/JSON) of the data the subject provided |

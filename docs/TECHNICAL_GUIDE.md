@@ -102,15 +102,15 @@ Key points:
 
 | View | Purpose |
 |---|---|
-| `Personal.vw_MyProfile` | The caller's own person row |
-| `Commercial.vw_MyTickets` | The caller's tickets, with route and airport codes |
-| `Operational.vw_MyFlights` | The caller's flights, gate and terminal |
-| `Operational.vw_AgentPassengerList` | Passengers of the flights assigned to the agent |
-| `Operational.vw_FlightManifest` | Full manifest with a ban flag |
-| `Operational.vw_FlightLoad` | Seats sold and load factor per flight |
-| `Security.vw_PassengerBanStatus` | Ban flag only, never the reason |
-| `Workforce.vw_CrewDirectory` | Air crew with flight hours and assignments |
-| `Workforce.vw_StaffProfiles` | Staff-only profiles for HR (no passenger rows) |
+| `Personal.MyProfile` | The caller's own person row |
+| `Commercial.MyTickets` | The caller's tickets, with route and airport codes |
+| `Operational.MyFlights` | The caller's flights, gate and terminal |
+| `Operational.AgentPassengerList` | Passengers of the flights assigned to the agent |
+| `Operational.FlightManifest` | Full manifest with a ban flag |
+| `Operational.FlightLoad` | Seats sold and load factor per flight |
+| `Security.PassengerBanStatus` | Ban flag only, never the reason |
+| `Workforce.CrewDirectory` | Air crew with flight hours and assignments |
+| `Workforce.StaffProfiles` | Staff-only profiles for HR (no passenger rows) |
 
 The views filter on `USER_NAME()`. They are owned by `dbo`, so a caller needs only
 `SELECT` on the view — not on the underlying tables (ownership chaining).
@@ -119,16 +119,16 @@ The views filter on `USER_NAME()`. They are owned by `dbo`, so a caller needs on
 
 | Procedure | Caller | Does |
 |---|---|---|
-| `Personal.usp_UpdateMyContact` | passenger | Updates the caller's phone, e-mail, address |
-| `Commercial.usp_CheckIn` | check-in agent | Checks the ban list, seat, luggage, assigned flight |
-| `Commercial.usp_AddLuggage` | check-in agent | Adds a bag to a ticket on an assigned flight |
-| `Security.usp_AddBanEntry` | security officer | Inserts a ban with the caller as author |
-| `Operational.usp_AssignGate` | coordinator | Assigns a gate to a flight |
-| `Operational.usp_AssignCrew` | coordinator | Adds a crew member to a flight |
-| `Workforce.usp_RaiseSalary` | HR manager | Changes a salary |
-| `Workforce.usp_UpdateStaffContact` | HR manager | Updates an employee's contact data |
+| `Personal.UpdateMyContact` | passenger | Updates the caller's phone, e-mail, address |
+| `Commercial.CheckIn` | check-in agent | Checks the ban list, seat, luggage, assigned flight |
+| `Commercial.AddLuggage` | check-in agent | Adds a bag to a ticket on an assigned flight |
+| `Security.AddBanEntry` | security officer | Inserts a ban with the caller as author |
+| `Operational.AssignGate` | coordinator | Assigns a gate to a flight |
+| `Operational.AssignCrew` | coordinator | Adds a crew member to a flight |
+| `Workforce.RaiseSalary` | HR manager | Changes a salary |
+| `Workforce.UpdateStaffContact` | HR manager | Updates an employee's contact data |
 
-Each procedure checks `IS_ROLEMEMBER(...)` and validates its input. `master.dbo.usp_ReadAuditTrail`
+Each procedure checks `IS_ROLEMEMBER(...)` and validates its input. `master.dbo.ReadAuditTrail`
 is a ninth procedure, in `master`, used by the DBA (see below).
 
 ---
@@ -184,7 +184,7 @@ control, not encryption.
   `/var/opt/mssql/data/AirportAudit*.sqlaudit`; the specification `AirportDbAudit` records
   SELECT/UPDATE/DELETE on `Personal.Passport` and all actions on `Security.BanList`.
 - **DBA audit reader**: `sys.fn_get_audit_file` needs `CONTROL SERVER`. Instead of granting
-  it, `master.dbo.usp_ReadAuditTrail` is signed by a certificate whose login holds
+  it, `master.dbo.ReadAuditTrail` is signed by a certificate whose login holds
   `CONTROL SERVER`; `demo_dba` only gets `EXECUTE` on the procedure.
 - **Backups**: full, differential and log to `/var/opt/mssql/data/backups`, with `FORMAT`
   so a rebuild can overwrite an existing media set. The restore drill is documented in
@@ -192,11 +192,11 @@ control, not encryption.
 
 ### Triggers and procedure hardening
 
-- `Workforce.trg_GroundEmployee_NotAir` and `trg_AirEmployee_NotGround` enforce the disjoint
+- `Workforce.GroundEmployeeNotAir` and `AirEmployeeNotGround` enforce the disjoint
   constraint: one employee cannot be both ground and air staff.
-- `usp_CheckIn` wraps the seat change and the luggage insert in a transaction with
+- `CheckIn` wraps the seat change and the luggage insert in a transaction with
   `XACT_ABORT ON`; a failed insert rolls the seat back.
-- `usp_AddLuggage` refuses a ticket whose passenger is on the ban list.
+- `AddLuggage` refuses a ticket whose passenger is on the ban list.
 
 ### Separation of duties
 

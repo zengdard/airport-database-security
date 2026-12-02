@@ -23,7 +23,7 @@ GO
 -- The passenger sees their own Person row, and an employee sees theirs.
 -- USER_NAME() returns the login of the person running the query, so the same
 -- view works for both kinds of account.
-CREATE OR ALTER VIEW Personal.vw_MyProfile
+CREATE OR ALTER VIEW Personal.MyProfile
 AS
 SELECT p.PersonID, p.FirstName, p.MiddleName, p.LastName, p.DateOfBirth,
        p.PlaceOfBirth, p.Sex, p.PhoneNumber, p.Email, p.ResidentialAddress
@@ -40,7 +40,7 @@ GO
 
 -- The tickets of the connected passenger, with the flight and the route
 -- already joined. A passenger has no direct right on these tables.
-CREATE OR ALTER VIEW Commercial.vw_MyTickets
+CREATE OR ALTER VIEW Commercial.MyTickets
 AS
 SELECT t.TicketID, t.TicketNumber, f.FlightNumber, f.DepartureTime, f.Status,
        o.IATACode AS Origin, d.IATACode AS Destination,
@@ -57,7 +57,7 @@ GO
 
 -- The flights the connected passenger has a ticket for.
 -- DISTINCT avoids repeating a flight if the passenger has several tickets.
-CREATE OR ALTER VIEW Operational.vw_MyFlights
+CREATE OR ALTER VIEW Operational.MyFlights
 AS
 SELECT DISTINCT f.FlightID, f.FlightNumber, f.DepartureTime, f.Status,
        f.DelayMinutes, g.GateNumber, tm.Name AS Terminal
@@ -72,7 +72,7 @@ GO
 
 -- The passengers of the flights assigned to the connected agent.
 -- Only rows whose flight appears in AgentFlightAssignment are returned.
-CREATE OR ALTER VIEW Operational.vw_AgentPassengerList
+CREATE OR ALTER VIEW Operational.AgentPassengerList
 AS
 SELECT f.FlightNumber, f.DepartureTime, t.TicketID, t.SeatNumber, t.Class,
        pa.PassengerID, pe.FirstName, pe.LastName
@@ -86,7 +86,7 @@ GO
 
 -- The full manifest of a flight, with a yes/no ban flag. Note that the flag
 -- is computed, but the reason is never exposed here.
-CREATE OR ALTER VIEW Operational.vw_FlightManifest
+CREATE OR ALTER VIEW Operational.FlightManifest
 AS
 SELECT f.FlightNumber, f.DepartureTime, t.TicketID, t.SeatNumber,
        pe.FirstName, pe.LastName, pa.PassengerID,
@@ -102,7 +102,7 @@ GO
 
 -- Number of tickets sold and load factor per flight. This is an aggregate:
 -- the coordinator may read it, even though they may not read Ticket.
-CREATE OR ALTER VIEW Operational.vw_FlightLoad
+CREATE OR ALTER VIEW Operational.FlightLoad
 AS
 SELECT f.FlightID, f.FlightNumber, f.DepartureTime, pl.SeatCount,
        COUNT(t.TicketID) AS TicketsSold,
@@ -115,7 +115,7 @@ GO
 
 -- The check-in agent sees only the passengers of their own flights, and only
 -- the yes/no answer. The reason stays in BanList, which they cannot read.
-CREATE OR ALTER VIEW Security.vw_PassengerBanStatus
+CREATE OR ALTER VIEW Security.PassengerBanStatus
 AS
 SELECT pa.PassengerID, pe.FirstName, pe.LastName,
        CASE WHEN EXISTS (SELECT 1 FROM Security.BanList AS b
@@ -134,7 +134,7 @@ GO
 
 -- The air crew, with the number of flights each of them is assigned to.
 -- Only employees appear: this is not a passenger directory.
-CREATE OR ALTER VIEW Workforce.vw_CrewDirectory
+CREATE OR ALTER VIEW Workforce.CrewDirectory
 AS
 SELECT e.EmployeeID, pe.FirstName, pe.LastName, e.Position,
        ae.FlightHours,
@@ -148,7 +148,7 @@ GO
 /* Staff-only profiles for HR: it must not see passenger Person rows. */
 -- Staff profiles for HR. HR needs the Person data of employees, but must not
 -- see the Person rows of passengers; this view only joins through Employee.
-CREATE OR ALTER VIEW Workforce.vw_StaffProfiles
+CREATE OR ALTER VIEW Workforce.StaffProfiles
 AS
 SELECT e.EmployeeID, p.PersonID, p.FirstName, p.MiddleName, p.LastName,
        p.DateOfBirth, p.PhoneNumber, p.Email, p.ResidentialAddress,
@@ -166,7 +166,7 @@ GO
 -- A passenger may update their own phone, e-mail and address.
 -- The first check refuses the call if the caller is not a passenger; the
 -- second finds the Person row through the UserAccount table.
-CREATE OR ALTER PROCEDURE Personal.usp_UpdateMyContact
+CREATE OR ALTER PROCEDURE Personal.UpdateMyContact
     @PhoneNumber VARCHAR(30) = NULL,
     @Email NVARCHAR(254) = NULL,
     @Address NVARCHAR(255) = NULL
@@ -195,7 +195,7 @@ GO
 -- The ban check is the important one: a banned passenger is refused even if
 -- the agent tries. Seat and luggage are written in one transaction, so we
 -- never end up with a bag but no seat.
-CREATE OR ALTER PROCEDURE Commercial.usp_CheckIn
+CREATE OR ALTER PROCEDURE Commercial.CheckIn
     @TicketID INT,
     @NewSeat VARCHAR(5) = NULL,
     @LuggageWeightKg DECIMAL(5,2) = NULL
@@ -244,7 +244,7 @@ GO
 
 -- Adds a bag to a ticket, but only if the ticket is on one of the flights
 -- assigned to the agent, and if the passenger is not banned.
-CREATE OR ALTER PROCEDURE Commercial.usp_AddLuggage
+CREATE OR ALTER PROCEDURE Commercial.AddLuggage
     @TicketID INT,
     @WeightKg DECIMAL(5,2)
 AS
@@ -272,7 +272,7 @@ GO
 
 -- Adds a ban. The employee who adds it is read from UserAccount, so the
 -- caller cannot choose someone else's name.
-CREATE OR ALTER PROCEDURE Security.usp_AddBanEntry
+CREATE OR ALTER PROCEDURE Security.AddBanEntry
     @PassengerID INT,
     @ActiveFrom DATE,
     @ActiveTo DATE,
@@ -296,7 +296,7 @@ END
 GO
 
 -- Gives a gate to a flight. Only a flight coordinator may call it.
-CREATE OR ALTER PROCEDURE Operational.usp_AssignGate
+CREATE OR ALTER PROCEDURE Operational.AssignGate
     @FlightID INT,
     @GateID INT
 AS
@@ -313,7 +313,7 @@ GO
 
 -- Assigns an air employee to a flight with a crew role.
 -- The role is checked here as well as by the CHECK constraint.
-CREATE OR ALTER PROCEDURE Operational.usp_AssignCrew
+CREATE OR ALTER PROCEDURE Operational.AssignCrew
     @FlightID INT,
     @AirEmployeeID INT,
     @CrewRole VARCHAR(30)
@@ -332,7 +332,7 @@ GO
 
 -- HR updates the contact data of an employee. The UPDATE goes through
 -- Employee, so a passenger ID passed by mistake finds no row.
-CREATE OR ALTER PROCEDURE Workforce.usp_UpdateStaffContact
+CREATE OR ALTER PROCEDURE Workforce.UpdateStaffContact
     @EmployeeID INT,
     @PhoneNumber VARCHAR(30) = NULL,
     @Email NVARCHAR(254) = NULL,
@@ -359,7 +359,7 @@ END
 GO
 
 -- Changes a salary. Only HR may call it, and the amount cannot be negative.
-CREATE OR ALTER PROCEDURE Workforce.usp_RaiseSalary
+CREATE OR ALTER PROCEDURE Workforce.RaiseSalary
     @EmployeeID INT,
     @NewSalary DECIMAL(12,2)
 AS
@@ -384,7 +384,7 @@ GO
 -- Ground and air staff are disjoint. A CHECK constraint cannot look at
 -- another table, so we use a trigger instead.
 -- ------------------------------------------------------------------
-CREATE OR ALTER TRIGGER Workforce.trg_GroundEmployee_NotAir
+CREATE OR ALTER TRIGGER Workforce.GroundEmployeeNotAir
 ON Workforce.GroundEmployee
 AFTER INSERT, UPDATE
 AS
@@ -397,7 +397,7 @@ BEGIN
 END
 GO
 
-CREATE OR ALTER TRIGGER Workforce.trg_AirEmployee_NotGround
+CREATE OR ALTER TRIGGER Workforce.AirEmployeeNotGround
 ON Workforce.AirEmployee
 AFTER INSERT, UPDATE
 AS

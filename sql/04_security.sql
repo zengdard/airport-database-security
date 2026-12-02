@@ -65,18 +65,20 @@ IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'demo_reader')
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_passenger' AND type = 'R')
-    EXEC('CREATE ROLE role_passenger AUTHORIZATION dbo;');
+    CREATE ROLE role_passenger AUTHORIZATION dbo;
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_checkin_agent' AND type = 'R')
-    EXEC('CREATE ROLE role_checkin_agent AUTHORIZATION dbo;');
+    CREATE ROLE role_checkin_agent AUTHORIZATION dbo;
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_flight_coordinator' AND type = 'R')
-    EXEC('CREATE ROLE role_flight_coordinator AUTHORIZATION dbo;');
+    CREATE ROLE role_flight_coordinator AUTHORIZATION dbo;
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_security_officer' AND type = 'R')
-    EXEC('CREATE ROLE role_security_officer AUTHORIZATION dbo;');
+    CREATE ROLE role_security_officer AUTHORIZATION dbo;
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_hr_manager' AND type = 'R')
-    EXEC('CREATE ROLE role_hr_manager AUTHORIZATION dbo;');
+    CREATE ROLE role_hr_manager AUTHORIZATION dbo;
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'role_dba' AND type = 'R')
-    EXEC('CREATE ROLE role_dba AUTHORIZATION dbo;');
+    CREATE ROLE role_dba AUTHORIZATION dbo;
 GO
+
+-- A role is just a name at this point. The permissions come in section 4.
 
 -- 3. Put each user in the right role
 IF IS_ROLEMEMBER('role_passenger', 'demo_passenger') <> 1
@@ -97,18 +99,18 @@ GO
 -- A comment above each block says what the role is allowed to do.
 -- ------------------------------------------------------------------
 -- Passenger: own profile, own tickets, own flights.
-GRANT EXECUTE ON Personal.usp_UpdateMyContact TO role_passenger;
-GRANT SELECT ON Personal.vw_MyProfile TO role_passenger;
-GRANT SELECT ON Commercial.vw_MyTickets TO role_passenger;
-GRANT SELECT ON Operational.vw_MyFlights TO role_passenger;
+GRANT EXECUTE ON Personal.UpdateMyContact TO role_passenger;
+GRANT SELECT ON Personal.MyProfile TO role_passenger;
+GRANT SELECT ON Commercial.MyTickets TO role_passenger;
+GRANT SELECT ON Operational.MyFlights TO role_passenger;
 GRANT SELECT ON Commercial.Ticket TO role_passenger; -- filtered by RLS
 GO
 
 -- Check-in agent: the flights assigned to them, and the ban yes/no.
-GRANT EXECUTE ON Commercial.usp_CheckIn TO role_checkin_agent;
-GRANT EXECUTE ON Commercial.usp_AddLuggage TO role_checkin_agent;
-GRANT SELECT ON Operational.vw_AgentPassengerList TO role_checkin_agent;
-GRANT SELECT ON Security.vw_PassengerBanStatus TO role_checkin_agent;
+GRANT EXECUTE ON Commercial.CheckIn TO role_checkin_agent;
+GRANT EXECUTE ON Commercial.AddLuggage TO role_checkin_agent;
+GRANT SELECT ON Operational.AgentPassengerList TO role_checkin_agent;
+GRANT SELECT ON Security.PassengerBanStatus TO role_checkin_agent;
 GRANT SELECT ON Commercial.Ticket TO role_checkin_agent; -- RLS: assigned flights
 GRANT UPDATE (SeatNumber) ON Commercial.Ticket TO role_checkin_agent; -- RLS: assigned flights
 GRANT SELECT ON Operational.Flight (FlightID, FlightNumber, DepartureTime, Status, DelayMinutes, GateID)
@@ -125,10 +127,10 @@ GRANT SELECT ON Operational.Route TO role_flight_coordinator;
 GRANT SELECT ON Operational.Airport TO role_flight_coordinator;
 GRANT SELECT ON Operational.Terminal TO role_flight_coordinator;
 GRANT SELECT ON Operational.Gate TO role_flight_coordinator;
-GRANT SELECT ON Operational.vw_FlightLoad TO role_flight_coordinator;
-GRANT SELECT ON Workforce.vw_CrewDirectory TO role_flight_coordinator;
-GRANT EXECUTE ON Operational.usp_AssignGate TO role_flight_coordinator;
-GRANT EXECUTE ON Operational.usp_AssignCrew TO role_flight_coordinator;
+GRANT SELECT ON Operational.FlightLoad TO role_flight_coordinator;
+GRANT SELECT ON Workforce.CrewDirectory TO role_flight_coordinator;
+GRANT EXECUTE ON Operational.AssignGate TO role_flight_coordinator;
+GRANT EXECUTE ON Operational.AssignCrew TO role_flight_coordinator;
 -- aggregate only: no access to who is on board
 DENY SELECT ON Commercial.Ticket TO role_flight_coordinator;
 DENY SELECT ON Personal.Person TO role_flight_coordinator;
@@ -140,8 +142,8 @@ GRANT SELECT ON Personal.Passport TO role_security_officer;
 GRANT SELECT ON Operational.Flight TO role_security_officer;
 GRANT UNMASK TO role_security_officer;
 GRANT SELECT, INSERT, UPDATE ON Security.BanList TO role_security_officer;
-GRANT SELECT ON Operational.vw_FlightManifest TO role_security_officer;
-GRANT EXECUTE ON Security.usp_AddBanEntry TO role_security_officer;
+GRANT SELECT ON Operational.FlightManifest TO role_security_officer;
+GRANT EXECUTE ON Security.AddBanEntry TO role_security_officer;
 DENY DELETE ON Security.BanList TO role_security_officer;
 GO
 
@@ -150,10 +152,10 @@ GO
 -- would otherwise give; the staff view is the way in.
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::Workforce TO role_hr_manager;
 REVOKE SELECT ON Personal.Person FROM role_hr_manager;
-GRANT SELECT ON Workforce.vw_StaffProfiles TO role_hr_manager;
+GRANT SELECT ON Workforce.StaffProfiles TO role_hr_manager;
 GRANT UNMASK TO role_hr_manager;
-GRANT EXECUTE ON Workforce.usp_RaiseSalary TO role_hr_manager;
-GRANT EXECUTE ON Workforce.usp_UpdateStaffContact TO role_hr_manager;
+GRANT EXECUTE ON Workforce.RaiseSalary TO role_hr_manager;
+GRANT EXECUTE ON Workforce.UpdateStaffContact TO role_hr_manager;
 DENY SELECT ON Personal.Passport TO role_hr_manager;
 GO
 
@@ -196,10 +198,10 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.certificates WHERE name = 'AuditReaderCert')
     CREATE CERTIFICATE AuditReaderCert WITH SUBJECT = 'Reads the server audit trail for the DBA role';
 GO
-IF OBJECT_ID('dbo.usp_ReadAuditTrail') IS NOT NULL
-    DROP PROCEDURE dbo.usp_ReadAuditTrail;
+IF OBJECT_ID('dbo.ReadAuditTrail') IS NOT NULL
+    DROP PROCEDURE dbo.ReadAuditTrail;
 GO
-CREATE PROCEDURE dbo.usp_ReadAuditTrail
+CREATE PROCEDURE dbo.ReadAuditTrail
     @Top INT = 50
 AS
 BEGIN
@@ -217,13 +219,13 @@ BEGIN
     ORDER BY event_time DESC;
 END
 GO
-ADD SIGNATURE TO dbo.usp_ReadAuditTrail BY CERTIFICATE AuditReaderCert;
+ADD SIGNATURE TO dbo.ReadAuditTrail BY CERTIFICATE AuditReaderCert;
 IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = 'AuditReaderLogin')
     CREATE LOGIN AuditReaderLogin FROM CERTIFICATE AuditReaderCert;
 GRANT CONTROL SERVER TO AuditReaderLogin;
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'demo_dba')
     CREATE USER demo_dba FOR LOGIN demo_dba;
-GRANT EXECUTE ON dbo.usp_ReadAuditTrail TO demo_dba;
+GRANT EXECUTE ON dbo.ReadAuditTrail TO demo_dba;
 GO
 
 USE AirportDB;
@@ -236,15 +238,18 @@ GO
 -- ------------------------------------------------------------------
 IF NOT EXISTS (SELECT 1 FROM sys.masked_columns
                WHERE object_id = OBJECT_ID('Personal.Passport') AND name = 'DocumentNumber')
-    EXEC(N'ALTER TABLE Personal.Passport ALTER COLUMN DocumentNumber ADD MASKED WITH (FUNCTION = ''partial(2,"****",2)'');');
+    ALTER TABLE Personal.Passport ALTER COLUMN DocumentNumber
+        ADD MASKED WITH (FUNCTION = 'partial(2,"****",2)');
 
 IF NOT EXISTS (SELECT 1 FROM sys.masked_columns
                WHERE object_id = OBJECT_ID('Personal.Person') AND name = 'Email')
-    EXEC(N'ALTER TABLE Personal.Person ALTER COLUMN Email ADD MASKED WITH (FUNCTION = ''email()'');');
+    ALTER TABLE Personal.Person ALTER COLUMN Email
+        ADD MASKED WITH (FUNCTION = 'email()');
 
 IF NOT EXISTS (SELECT 1 FROM sys.masked_columns
                WHERE object_id = OBJECT_ID('Personal.Person') AND name = 'PhoneNumber')
-    EXEC(N'ALTER TABLE Personal.Person ALTER COLUMN PhoneNumber ADD MASKED WITH (FUNCTION = ''partial(3,"****",2)'');');
+    ALTER TABLE Personal.Person ALTER COLUMN PhoneNumber
+        ADD MASKED WITH (FUNCTION = 'partial(3,"****",2)');
 GO
 
 -- ------------------------------------------------------------------

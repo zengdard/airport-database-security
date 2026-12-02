@@ -122,8 +122,8 @@ it.
 Connect as `demo_passenger` and compare with `demo_checkin`:
 
 ```sql
-SELECT * FROM Commercial.vw_MyTickets;          -- 3 rows for the passenger
-SELECT * FROM Operational.vw_AgentPassengerList; -- 8 rows for the agent
+SELECT * FROM Commercial.MyTickets;          -- 3 rows for the passenger
+SELECT * FROM Operational.AgentPassengerList; -- 8 rows for the agent
 SELECT COUNT(*) FROM Personal.Person;            -- denied for the passenger
 ```
 
@@ -145,7 +145,7 @@ The audit trail is readable through a signed procedure, so `demo_dba` does not
 need `CONTROL SERVER`:
 
 ```sql
-EXEC master.dbo.usp_ReadAuditTrail 20;
+EXEC master.dbo.ReadAuditTrail 20;
 ```
 
 `succeeded = 0` shows a blocked attempt. To produce one, connect as `demo_hr`

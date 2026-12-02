@@ -26,7 +26,7 @@ PRINT '';
 PRINT '--- Flights with load factor (coordinator view) -------------------------';
 SELECT FlightNumber, CONVERT(VARCHAR(16), DepartureTime, 120) AS Departure,
        SeatCount, TicketsSold, LoadPercent
-FROM Operational.vw_FlightLoad
+FROM Operational.FlightLoad
 ORDER BY DepartureTime;
 
 PRINT '';

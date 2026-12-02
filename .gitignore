@@ -9,3 +9,6 @@ __pycache__/
 
 # local extract of the submission archive
 Airport_Database_Submission/
+
+# extracted copies of the submission archive
+Airport_Database_Submission*/

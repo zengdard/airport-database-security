@@ -16,7 +16,7 @@ In DBeaver: **Ctrl+Enter** runs the statement under the cursor; **Alt+X** runs t
 
 ```sql
 SELECT FirstName, LastName, DateOfBirth, PhoneNumber, Email, ResidentialAddress
-FROM Personal.vw_MyProfile;
+FROM Personal.MyProfile;
 ```
 
 Phone and e-mail are masked (`+35****01`, `aXXX@XXXX.com`): she has no `UNMASK`.
@@ -26,7 +26,7 @@ Phone and e-mail are masked (`+35****01`, `aXXX@XXXX.com`): she has no `UNMASK`.
 ```sql
 SELECT TicketNumber, FlightNumber, DepartureTime, Status,
        Origin, Destination, Class, SeatNumber, Price
-FROM Commercial.vw_MyTickets
+FROM Commercial.MyTickets
 ORDER BY DepartureTime;
 ```
 
@@ -36,7 +36,7 @@ Expected: LX101 seat 12A, LX102 seat 8F, LX110 seat 15A.
 
 ```sql
 SELECT FlightNumber, DepartureTime, Status, GateNumber, Terminal
-FROM Operational.vw_MyFlights
+FROM Operational.MyFlights
 ORDER BY DepartureTime;
 ```
 
@@ -65,7 +65,7 @@ Expected: **0**.
 
 ```sql
 SELECT FlightNumber, DepartureTime, TicketID, SeatNumber, Class, FirstName, LastName
-FROM Operational.vw_AgentPassengerList
+FROM Operational.AgentPassengerList
 ORDER BY FlightNumber, TicketID;
 ```
 
@@ -73,7 +73,7 @@ ORDER BY FlightNumber, TicketID;
 
 ```sql
 SELECT FirstName, LastName, IsBanned
-FROM Security.vw_PassengerBanStatus
+FROM Security.PassengerBanStatus
 WHERE PassengerID = 6;
 ```
 
@@ -83,7 +83,7 @@ Expected: Omar Haddad, `IsBanned = 1`.
 
 ```sql
 SELECT COUNT(*) AS VisiblePassengers
-FROM Security.vw_PassengerBanStatus;
+FROM Security.PassengerBanStatus;
 ```
 
 Expected: **7** passengers of her flights (not all 8 in the table).
@@ -92,7 +92,7 @@ Expected: **7** passengers of her flights (not all 8 in the table).
 
 ```sql
 BEGIN TRY
-    EXEC Commercial.usp_CheckIn @TicketID = 7;   -- Omar, banned
+    EXEC Commercial.CheckIn @TicketID = 7;   -- Omar, banned
 END TRY
 BEGIN CATCH
     SELECT ERROR_MESSAGE() AS Refused;
@@ -104,7 +104,7 @@ Expected: `Passenger is on the ban list - check-in refused.`
 ### 5. Valid check-in — seat 12B
 
 ```sql
-EXEC Commercial.usp_CheckIn @TicketID = 1, @NewSeat = '12B', @LuggageWeightKg = 21.5;
+EXEC Commercial.CheckIn @TicketID = 1, @NewSeat = '12B', @LuggageWeightKg = 21.5;
 
 SELECT TicketID, SeatNumber
 FROM Commercial.Ticket

@@ -105,9 +105,9 @@ If a dedicated slide is needed, add one backup slide after slide 20 with three c
 | Question | Answer |
 |---|---|
 | Why does the passenger see 3 tickets and the agent 8? | RLS filter predicate on `Commercial.Ticket`: the caller's `PassengerID` or an assigned `FlightID`. The table holds 15. |
-| How does the agent see only assigned flights? | `Security.AgentFlightAssignment` is read by the predicate and by `vw_AgentPassengerList`. |
+| How does the agent see only assigned flights? | `Security.AgentFlightAssignment` is read by the predicate and by `AgentPassengerList`. |
 | Why can the DBA not read passenger data? | `DENY SELECT` on the business tables; the DBA has DDL, backup and a signed audit reader. |
-| How does the DBA read the audit if it needs `CONTROL SERVER`? | `master.dbo.usp_ReadAuditTrail` is signed by a certificate; the DBA only gets `EXECUTE`. |
+| How does the DBA read the audit if it needs `CONTROL SERVER`? | `master.dbo.ReadAuditTrail` is signed by a certificate; the DBA only gets `EXECUTE`. |
 | TDE or Always Encrypted? | TDE encrypts files and backups at rest; Always Encrypted is client-side and is described but not scripted (needs the SSMS workflow). |
 | What is your backup strategy? | Full weekly, differential daily, log every 15 min; restore drill documented, run by the sysadmin. |
 | Why not PostgreSQL? | No free transparent encryption, audit needs pgAudit, pgcrypto decrypts inside the server. |
