@@ -29,7 +29,7 @@ whole video.
 | Database design and risks | Slides 6–14 (model, ER diagram, matrix) and slide 25 (remaining risks) |
 | Access control | Slides 13–17: roles, matrix, row rules, use cases, interaction |
 | Encryption | Slide 5 (compliance), slide 21 (encryption table), slide 22 (hardening) |
-| Testing, backup and recovery | Slide 23 (36 tests, full/diff/log, restore), slide 25 (risks) |
+| Testing, backup and recovery | Slide 23 (36 tests, full/diff/log, RPO/RTO, four recovery steps), slide 25 (risks) |
 | Video with two users | `demo/AirportDB_demo.mp4`, or the live DBeaver demo |
 | Real-world interaction, remaining risks | Slide 17 (SQL client path) and slide 25 (risks and mitigations) |
 
@@ -61,7 +61,7 @@ whole video.
 | 20 | Each requirement maps to a built-in feature. |
 | 21 | The encryption table: what is protected, TDE, masking, Always Encrypted. |
 | 22 | The hardening table: weakness, control, proof, 36 tests. |
-| 23 | Testing, backup and recovery: 36 tests, backup chain, RPO/RTO. |
+| 23 | Testing, backup and recovery: 36 tests, full/diff/log, 3-2-1, RPO 15 min, RTO 30 min, four recovery steps. |
 | 24 | Part 2: schema, roles, row rules, encryption, audit/backup, tests. |
 | 25 | The remaining risks and their mitigation; none requires a schema change. |
 | 26 | The references: legal texts, Microsoft docs, project material. |

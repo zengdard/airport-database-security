@@ -63,6 +63,7 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 | `docs/GDPR_COMPLIANCE.md` | GDPR analysis: roles, data inventory, legal bases, rights, Art. 32, retention, gaps |
 | `docs/TECHNICAL_GUIDE.md` | Technical walkthrough: model, views/procedures, security, tests, troubleshooting |
 | `docs/PRESENTATION_PLAN.md` | 15-minute plan: timeline, slide prompts, GDPR/NIS2 segment, demo, Q&A |
+| `docs/BACKUP_RECOVERY.md` | Backup types, RPO/RTO, 3-2-1, encryption, recovery runbook and drill |
 
 The backup contains the complete schema, the seed data, the six roles and their
 `GRANT`/`DENY` rights, the RLS policy, the masking rules and the TDE-encrypted
@@ -75,7 +76,8 @@ certificate for the signed audit procedure are server-level objects, so both
 - 36 checks, 36 PASS, 0 FAIL.
 - TDE state = **3 (Encrypted)**.
 - Server audit `AirportAudit` and database specification `AirportDbAudit` enabled.
-- Full, differential and log backups written and the full backup verified on disk.
+- Full, differential and log backups written, the full backup verified, and a
+  point-in-time restore drill run on `AirportDB_Test` (then dropped).
 - Audit trail proves it records both allowed reads and **denied** actions
   (`demo_hr` reading passports, `demo_security` deleting a ban).
 

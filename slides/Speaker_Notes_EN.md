@@ -304,15 +304,13 @@ The suite went from 26 to 36 checks, all passing. Two of these were real leaks, 
 ### Slide 23 — Testing, backup and recovery
 
 [PART 4 · 13:10]
-Testing and recovery, in three blocks.
+Testing, backup and recovery, in three blocks.
 
-The tests first: 36 checks, role by role. They prove what each role sees and what it cannot do, including the negative cases: the banned check-in, the ban reason, the out-of-scope update. The output is in docs/test_results.txt.
+The tests first: 36 checks, role by role. They are not only functional checks: the schema rules (keys, CHECK, triggers), the procedures (check-in, luggage, bans) and the security rules (RLS, masking, DENY) are all covered, including the negative cases. The output is in docs/test_results.txt.
 
-The backup chain: full every week, differential every day, transaction log every 15 minutes. Compression and checksum, 30-day retention, a copy off-site. The TDE certificate is stored separately, otherwise the backup cannot be restored.
+The backup chain follows the course: a full backup every week as the base, a differential every day, and a transaction log every 15 minutes. The log is what gives point-in-time recovery, so the RPO is 15 minutes. Backups are compressed and checksummed, the 3-2-1 rule applies, and the TDE certificate is stored separately: without it the backup cannot be opened.
 
-The recovery: restore the full, the latest differential and the logs to the point in time, then run the tests again. db/AirportDB_full.bak restores the seed state; db/restore.sh does it. RPO about 15 minutes, RTO about 30.
-
-The limit is availability: one container. In production we would add an availability group or a replica.
+The recovery has four steps: identify the failure, select the backup, restore and verify, then validate. We restore the full, the latest differential and the logs, either to the latest state or to a precise time with STOPAT. The restore drill runs on AirportDB_Test, and the final validation is the same 36 tests. That is the RTO of about 30 minutes. The limit is the single container: in production we would add an availability group or a replica.
 
 ---
 

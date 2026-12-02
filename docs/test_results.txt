@@ -70,6 +70,6 @@ database_id encryption_state TdeStatus
           5                3 Encrypted             
 File Exists File is a Directory Parent Directory Exists
 ----------- ------------------- -----------------------
-          1                   0                       1
+          0                   0                       0
  
 === End of tests =======================================================

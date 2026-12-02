@@ -186,9 +186,10 @@ control, not encryption.
 - **DBA audit reader**: `sys.fn_get_audit_file` needs `CONTROL SERVER`. Instead of granting
   it, `master.dbo.ReadAuditTrail` is signed by a certificate whose login holds
   `CONTROL SERVER`; `demo_dba` only gets `EXECUTE` on the procedure.
-- **Backups**: full, differential and log to `/var/opt/mssql/data/backups`, with `FORMAT`
-  so a rebuild can overwrite an existing media set. The restore drill is documented in
-  `05_tde_audit_backup.sql` (run on a test instance, not over the live database).
+- **Backups**: full, differential and log to `/var/opt/mssql/data/backups`, with
+  `COMPRESSION` and `CHECKSUM`. The full backup is checked with `RESTORE VERIFYONLY`,
+  then a point-in-time restore is performed on `AirportDB_Test` and dropped. The
+  strategy (types, RPO/RTO, 3-2-1, recovery steps) is in `docs/BACKUP_RECOVERY.md`.
 
 ### Triggers and procedure hardening
 

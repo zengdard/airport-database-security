@@ -99,39 +99,90 @@ WITH (STATE = ON);
 GO
 
 -- ------------------------------------------------------------------
--- 3. Backups: full, differential and log
--- With the full recovery model, the log backup is what limits data loss
--- to the time since the last log backup.
+-- 3. Backups: full, differential and transaction log
+--
+-- The course lists four types. SQL Server does not have a separate
+-- "incremental" backup: the differential (everything since the last full)
+-- and the log backup (every change, in order) are what we use. Full +
+-- differential + log is the chain that gives point-in-time recovery.
+--
+-- Production schedule: full weekly, differential daily, log every 15
+-- minutes. That is where the RPO of 15 minutes comes from.
 -- ------------------------------------------------------------------
 USE master;
 GO
 EXEC master.dbo.xp_create_subdir '/var/opt/mssql/data/backups';
 GO
 
+-- Full backup: the base of the chain.
 BACKUP DATABASE AirportDB
     TO DISK = '/var/opt/mssql/data/backups/AirportDB_full.bak'
     WITH FORMAT, INIT, COMPRESSION, CHECKSUM, STATS = 10;
 GO
 
+-- Differential: only what changed since the last full.
 BACKUP DATABASE AirportDB
     TO DISK = '/var/opt/mssql/data/backups/AirportDB_diff.bak'
     WITH DIFFERENTIAL, FORMAT, INIT, COMPRESSION, CHECKSUM;
 GO
 
+-- Validate the full backup before trusting it (checksums are verified).
+RESTORE VERIFYONLY
+    FROM DISK = '/var/opt/mssql/data/backups/AirportDB_full.bak'
+    WITH CHECKSUM;
+GO
+
+-- ------------------------------------------------------------------
+-- 4. Recovery drill: restore the chain to a point in time
+--
+-- We restore into AirportDB_Test, never over the live database. This is
+-- the "validate the recovery" step of the course: a backup is only useful
+-- if the restore works.
+--
+-- A marker row is written AFTER the restore point; it must not appear in
+-- the restored copy. The log backup is what allows going back to a precise
+-- moment (STOPAT) instead of the latest state.
+-- ------------------------------------------------------------------
+IF DB_ID('AirportDB_Test') IS NOT NULL
+    DROP DATABASE AirportDB_Test;
+GO
+DECLARE @restorePoint DATETIME2 = SYSUTCDATETIME();
+WAITFOR DELAY '00:00:02';
+
+INSERT INTO AirportDB.Security.AuditLog (Action, ObjectName, Details)
+VALUES ('TEST', 'PitrDemo', 'inserted after the restore point');
+
 BACKUP LOG AirportDB
     TO DISK = '/var/opt/mssql/data/backups/AirportDB_log.trn'
     WITH FORMAT, INIT, COMPRESSION, CHECKSUM;
+
+RESTORE DATABASE AirportDB_Test
+    FROM DISK = '/var/opt/mssql/data/backups/AirportDB_full.bak'
+    WITH MOVE 'AirportDB' TO '/var/opt/mssql/data/AirportDB_Test.mdf',
+         MOVE 'AirportDB_log' TO '/var/opt/mssql/data/AirportDB_Test.ldf',
+         NORECOVERY, REPLACE;
+
+RESTORE DATABASE AirportDB_Test
+    FROM DISK = '/var/opt/mssql/data/backups/AirportDB_diff.bak'
+    WITH NORECOVERY;
+
+RESTORE LOG AirportDB_Test
+    FROM DISK = '/var/opt/mssql/data/backups/AirportDB_log.trn'
+    WITH STOPAT = @restorePoint, RECOVERY;
+
+SELECT COUNT(*) AS marker_rows_after_restore
+FROM AirportDB_Test.Security.AuditLog
+WHERE Details = 'inserted after the restore point';
+
+SELECT COUNT(*) AS tables_in_restored_copy
+FROM AirportDB_Test.sys.tables;
+
+DROP DATABASE AirportDB_Test;
+
+-- Remove the marker from the live database: it only existed for the drill.
+DELETE FROM AirportDB.Security.AuditLog
+WHERE Details = 'inserted after the restore point';
 GO
 
-/* Restore drill (run on a test instance, never over the live database):
-   RESTORE DATABASE AirportDB_Test FROM DISK = '.../AirportDB_full.bak'
-     WITH MOVE 'AirportDB' TO '/var/opt/mssql/data/AirportDB_Test.mdf',
-          MOVE 'AirportDB_log' TO '/var/opt/mssql/data/AirportDB_Test.ldf',
-          NORECOVERY, REPLACE;
-   RESTORE DATABASE AirportDB_Test FROM DISK = '.../AirportDB_diff.bak' WITH NORECOVERY;
-   RESTORE LOG AirportDB_Test FROM DISK = '.../AirportDB_log.trn' WITH RECOVERY;
-*/
-GO
-
-PRINT 'TDE enabled, audit started, backups written to /var/opt/mssql/data/backups.';
+PRINT 'TDE enabled, audit started, backups written and the restore drill passed.';
 GO

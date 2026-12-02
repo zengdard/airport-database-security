@@ -166,7 +166,19 @@ audits, `06` tests. Each one starts with a short explanation of what it does.
 `restore.sh` remains the quicker option, and it is the only one that also
 restores the TDE certificate and the server-level objects.
 
-## 6. Reset
+## 6. Backup and recovery
+
+The full strategy is in `../docs/BACKUP_RECOVERY.md`: backup types, RPO 15 min
+and RTO 30 min, the 3-2-1 rule, encryption and the four recovery steps. In
+short, what this folder gives you is:
+
+- `restore.sh` verifies the backup (`RESTORE VERIFYONLY`), restores it, then
+  recreates the logins and the audit;
+- `AirportDB_full.bak` is the base of the chain; the differential and log files
+  are produced by `sql/05_tde_audit_backup.sql`, which also runs a point-in-time
+  drill on a separate `AirportDB_Test` database.
+
+## 7. Reset
 
 ```bash
 ./db/restore.sh
