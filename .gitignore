@@ -6,3 +6,6 @@ __pycache__/
 *.sqlaudit
 .~lock*
 !db/*.bak
+
+# local extract of the submission archive
+Airport_Database_Submission/

@@ -1,32 +1,160 @@
-# Database backup
+# Run the database and connect to it
 
-`AirportDB_full.bak` is a full compressed backup of AirportDB, taken on 1 December 2026
-after the 36 tests passed. It restores the seed state.
-
-TDE is enabled, so the TDE certificate is included:
+The submission ships the database itself, not the scripts that build it:
+everything the project asks for (schema, sample data, roles, row-level
+security, masking, TDE, audit) is already inside the backup. Restoring the
+backup is all it takes to get a working instance.
 
 | File | Content |
 |---|---|
-| `AirportDB_full.bak` | Full database backup |
-| `AirportTDECert.cer` | TDE certificate (public key) |
-| `AirportTDECert.key` | TDE certificate private key |
+| `AirportDB_full.bak` | Full compressed backup of AirportDB, taken after the tests passed |
+| `AirportTDECert.cer` | TDE certificate (public key), needed to restore |
+| `AirportTDECert.key` | TDE certificate private key, needed to restore |
+| `restore.sh` | Restores the backup and recreates the logins and the audit |
 
-Certificate password: `Airport#2026!CertBackup`.
+TDE is enabled, so the backup is encrypted: without the certificate and its
+password (`Airport#2026!CertBackup`) it cannot be opened.
 
-## Restore
+---
+
+## 1. Start SQL Server
+
+You need Docker and a SQL client (DBeaver, Azure Data Studio, SSMS, or `sqlcmd`).
+
+```bash
+docker run -d --name airport-sql -p 14333:1433 \
+  -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Airport#2026!Demo' \
+  -e MSSQL_PID=Developer mcr.microsoft.com/mssql/server:2019-latest
+```
+
+Wait about 20 seconds, then check that the server answers:
+
+```bash
+docker exec -i airport-sql /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P 'Airport#2026!Demo' -C -Q "SELECT @@VERSION"
+```
+
+## 2. Restore the database
+
+From the folder that contains `db/`:
 
 ```bash
 ./db/restore.sh
 ```
 
-The script copies the three files into the container, creates the master key and the
-certificate if they are missing, drops the current AirportDB and restores the backup.
+The script copies the backup and the certificate into the container, recreates
+the master key, the TDE certificate and the server audit, restores `AirportDB`,
+then recreates the seven demo logins and re-attaches the database users to them.
+It ends with a short check:
 
-To check the result:
-
-```bash
-docker exec -i airport-sql /opt/mssql-tools18/bin/sqlcmd \
-  -S localhost -U sa -P 'Airport#2026!Demo' -C -b -I < sql/06_tests.sql
+```
+TDE state          : 3 (3 = encrypted)
+Tables             : 22
+Logins mapped      : 7
+Audit spec.        : ON
 ```
 
-Expected: 36 PASS, 0 FAIL.
+Running it again simply restores the database back to its seed state.
+
+> The logins and the server audit live at server level, not inside a database
+> backup, which is why the script recreates them. Nothing else is needed.
+
+## 3. Connect
+
+### DBeaver
+
+**Database → New Database Connection → SQL Server**
+
+| Field | Value |
+|---|---|
+| Host | `localhost` |
+| Port | `14333` |
+| Database | `AirportDB` |
+| Authentication | Database native |
+| Username | see the table below, e.g. `demo_checkin` |
+| Password | `Airport#2026!Demo` |
+
+In **Driver properties**, set:
+
+```
+trustServerCertificate = true
+encrypt = false
+```
+
+Click **Test Connection** (accept the driver download the first time), then
+**Finish**. Open the connection, press **F3** for a SQL editor and run a query.
+
+### sqlcmd
+
+```bash
+docker exec -it airport-sql /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U demo_checkin -P 'Airport#2026!Demo' -d AirportDB -C
+```
+
+### JDBC / ODBC URL
+
+```
+jdbc:sqlserver://localhost:14333;databaseName=AirportDB;encrypt=false;trustServerCertificate=true
+```
+
+### Accounts
+
+All passwords are `Airport#2026!Demo`. These are local demo accounts only.
+
+| Login | Role | Sees |
+|---|---|---|
+| `demo_passenger` | `role_passenger` | Anna Weber's own profile and 3 tickets |
+| `demo_checkin` | `role_checkin_agent` | Passengers of flights 1–3 (8 tickets), no ban reasons |
+| `demo_coordinator` | `role_flight_coordinator` | Flight planning and load figures, no individual tickets |
+| `demo_security` | `role_security_officer` | Passports unmasked, bans read/write, no deletion |
+| `demo_hr` | `role_hr_manager` | Staff and salaries, no passports |
+| `demo_dba` | `role_dba` | DDL, backup, audit review, no business data |
+| `demo_reader` | — | Passports, with the document number masked |
+| `sa` | sysadmin | Everything; bypasses RLS, masking and DENY |
+
+The point of the delivery is that these differences come from the database, not
+from the client: the same `SELECT` returns different rows depending on who runs
+it.
+
+## 4. What to look at
+
+Connect as `demo_passenger` and compare with `demo_checkin`:
+
+```sql
+SELECT * FROM Commercial.vw_MyTickets;          -- 3 rows for the passenger
+SELECT * FROM Operational.vw_AgentPassengerList; -- 8 rows for the agent
+SELECT COUNT(*) FROM Personal.Person;            -- denied for the passenger
+```
+
+As `sa`, check that the security features travelled with the backup:
+
+```sql
+USE AirportDB;
+
+SELECT encryption_state FROM sys.dm_database_encryption_keys;   -- 3 = encrypted
+SELECT name FROM sys.security_policies;                          -- RLS policy
+SELECT name, role_desc FROM sys.database_principals
+ WHERE type = 'R' AND name LIKE 'role_%';                        -- six roles
+SELECT OBJECT_NAME(object_id) AS TableName, name AS MaskedColumn
+  FROM sys.masked_columns;                                       -- masking
+SELECT name, is_state_enabled FROM sys.database_audit_specifications;
+```
+
+The audit trail is readable through a signed procedure, so `demo_dba` does not
+need `CONTROL SERVER`:
+
+```sql
+EXEC master.dbo.usp_ReadAuditTrail 20;
+```
+
+`succeeded = 0` shows a blocked attempt. To produce one, connect as `demo_hr`
+and run `SELECT * FROM Personal.Passport;`, then read the trail as `demo_dba`.
+
+## 5. Reset
+
+```bash
+./db/restore.sh
+```
+
+This drops the current `AirportDB` and restores the seed state. To remove
+everything, `docker rm -f airport-sql`.

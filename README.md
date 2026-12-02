@@ -6,12 +6,14 @@ Complete deliverable for the *Security of Databases* project
 Three things live here:
 
 1. a **15-minute English presentation** (PowerPoint + PDF + speaker notes);
-2. a **working SQL Server 2019 implementation** of the airport database, including
-   the 19-entity schema, sample data, least-privilege roles, row-level security,
-   dynamic data masking, TDE, auditing and backups, with an automated test script;
+2. a **working SQL Server 2019 database**, delivered as a restorable encrypted
+   backup: the 19-entity schema, sample data, least-privilege roles, row-level
+   security, dynamic data masking, TDE and auditing are inside the backup;
 3. a **two-user demo video** and the DBeaver queries used to record it.
 
-`db/` also contains a full backup of the database and a restore script.
+Everything is restored with one command, `./db/restore.sh`. The SQL scripts that
+build the database are kept in the development repository and are not part of the
+submission: the database itself is the deliverable.
 
 ---
 
@@ -35,27 +37,26 @@ The notes are attached to each slide in PowerPoint (*View → Notes Page* or pre
 
 ---
 
-## 2. Database implementation
+## 2. The database
 
 ### Files
 
 | File | Content |
 |---|---|
-| `sql/00_database.sql` | Creates `AirportDB`, the five schemas, full recovery model |
-| `sql/01_schema.sql` | The 19 entities, keys, CHECK constraints, filtered unique indexes |
-| `sql/02_seed.sql` | 15 people, 12 flights, 15 tickets, 8 employees, bans, licences |
-| `sql/03_views_procedures.sql` | Filtered views (`vw_MyTickets`, `vw_AgentPassengerList`, …) and 8 stored procedures |
-| `sql/04_security.sql` | Logins, 6 roles, GRANT/DENY, column-level rights, RLS policy, masking |
-| `sql/05_tde_audit_backup.sql` | TDE + certificate backup, server/database audit, full/diff/log backups |
-| `sql/06_tests.sql` | 36 automated PASS/FAIL checks, role by role |
-| `sql/07_demo_queries.sql` | Read-only queries for the defence (load factor, bans, expired licences, audit trail) |
-| `run_all.sh` | Rebuilds everything in order inside the container |
+| `db/AirportDB_full.bak` | Full compressed backup of `AirportDB` (TDE-encrypted) |
+| `db/AirportTDECert.cer`, `.key` | TDE certificate and private key, needed to restore |
+| `db/restore.sh` | Restores the backup, recreates the logins, the server audit and the signed audit reader |
+| `db/README.md` | How to start the server, restore, connect and inspect the database |
 | `demo/` | Two-user demo: video, `DEMO_DBEAVER.md`, `DEMO_QUERIES.md` |
-| `db/` | Full backup, TDE certificate and `restore.sh` |
 | `docs/test_results.txt` | Output of the last full run: **36/36 PASS** |
 | `docs/GDPR_COMPLIANCE.md` | GDPR analysis: roles, data inventory, legal bases, rights, Art. 32, retention, gaps |
 | `docs/TECHNICAL_GUIDE.md` | Technical walkthrough: model, views/procedures, security, tests, troubleshooting |
 | `docs/PRESENTATION_PLAN.md` | 15-minute plan: timeline, slide prompts, GDPR/NIS2 segment, demo, Q&A |
+
+The backup contains the complete schema, the seed data, the six roles and their
+`GRANT`/`DENY` rights, the RLS policy, the masking rules, the database audit
+specification and the TDE-encrypted data. Logins and the server audit are
+server-level objects and are recreated by `db/restore.sh`.
 
 ### Result of the last clean run
 
@@ -92,7 +93,7 @@ All demo logins use the password `Airport#2026!Demo` — local container only.
 | DBA cannot read business data | `DENY SELECT` on the sensitive tables; DDL, backup and a signed audit reader |
 | Ban is attributable | `BanList.AddedByEmployeeID` is mandatory and filled by `usp_AddBanEntry` |
 
-### Run it
+### Restore and connect
 
 ```bash
 cd airport-database
@@ -101,10 +102,16 @@ docker run -d --name airport-sql -p 14333:1433 \
   -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Airport#2026!Demo' \
   -e MSSQL_PID=Developer mcr.microsoft.com/mssql/server:2019-latest
 
-./run_all.sh
+./db/restore.sh
 ```
 
-Open a session:
+Then open the database from any SQL client (DBeaver: `localhost:14333`,
+database `AirportDB`, user `demo_checkin`, password `Airport#2026!Demo`,
+`trustServerCertificate=true` and `encrypt=false` in the driver properties).
+`db/README.md` gives the full connection steps, the list of accounts and the
+queries to inspect RLS, masking, TDE and the audit trail.
+
+A `sqlcmd` session as the DBA:
 
 ```bash
 docker exec -it airport-sql /opt/mssql-tools18/bin/sqlcmd \
@@ -120,14 +127,11 @@ SELECT * FROM Operational.vw_AgentPassengerList;
 REVERT;
 ```
 
-Reset from scratch:
+Reset to the seed state:
 
-```sql
-ALTER DATABASE AirportDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-DROP DATABASE AirportDB;
+```bash
+./db/restore.sh
 ```
-
-then run `./run_all.sh` again.
 
 ### Two-user demo (video)
 
@@ -152,10 +156,11 @@ read a passport, or the security officer trying to delete a ban.
 ### Audit access for the DBA
 
 `sys.fn_get_audit_file` needs `CONTROL SERVER`, which a least-privilege DBA should not have.
-`04_security.sql` therefore signs `master.dbo.usp_ReadAuditTrail` with a certificate whose
-login holds `CONTROL SERVER`; the signature lends the permission to that one module, and
-`demo_dba` only receives `EXECUTE` on it. The restore drill stays with the sysadmin and is
-documented in `05_tde_audit_backup.sql`.
+The design therefore signs `master.dbo.usp_ReadAuditTrail` with a certificate whose login
+holds `CONTROL SERVER`; the signature lends the permission to that one module, and
+`demo_dba` only receives `EXECUTE` on it. `db/restore.sh` recreates that certificate, the
+signature and the login after a restore, because they live in `master` and are not part of
+the database backup.
 
 ### Known limits
 
@@ -164,7 +169,8 @@ documented in `05_tde_audit_backup.sql`.
   "Enable Always Encrypted" workflow. TDE, Dynamic Data Masking and RLS *are* implemented.
 - `sa` / `sysadmin` bypasses RLS, DDM and `DENY`; the DBA test account is a normal
   user with `db_ddladmin` + `db_backupoperator`, which is the realistic case.
-- Demo passwords are in clear text in `04_security.sql`; rotate them anywhere else.
+- Demo passwords are in clear text in `db/restore.sh` and the build scripts; rotate them
+  anywhere else.
 - Sample dates are relative to the day the seed is loaded, so the demo stays current.
 
 ---

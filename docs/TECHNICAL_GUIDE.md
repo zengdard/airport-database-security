@@ -15,24 +15,25 @@ Everything here is in the repository; no prior SQL Server knowledge is assumed.
 | Demo client | DBeaver Community (SQL Server driver) |
 
 ```
-sql/00_database.sql          create AirportDB + 5 schemas
-sql/01_schema.sql            22 tables, keys, CHECKs, indexes
-sql/02_seed.sql              15 people, 12 flights, 15 tickets, 8 employees, bans
-sql/03_views_procedures.sql  8 views + 8 stored procedures
-sql/04_security.sql          logins, roles, GRANT/DENY, RLS, masking, audit reader
-sql/05_tde_audit_backup.sql  TDE, certificate, audit, full/diff/log backups
-sql/06_tests.sql             36 PASS/FAIL checks
-sql/07_demo_queries.sql      read-only queries for the defence
-run_all.sh                   runs 00 → 06 in order
+db/AirportDB_full.bak        full backup: schema, seed data, roles, RLS, masking, TDE
+db/AirportTDECert.cer/.key   TDE certificate, required to restore the backup
+db/restore.sh                restores the backup and recreates logins and audit
+db/README.md                 start the server, restore, connect, inspect
 demo/                        DBeaver guide, queries, video
-db/                          full backup, TDE certificate, restore.sh
+docs/                        GDPR analysis, this guide, test results, presentation plan
+slides/                      presentation (PPTX, PDF), speaker notes
 ```
+
+The submission ships the database, not the scripts that build it. The source
+scripts (`sql/00`–`07`, `run_all.sh`) stay in the development repository; every
+object they create is inside the backup. Logins, the server audit and the signed
+audit reader are server-level, so `restore.sh` recreates them.
 
 Schemas: `Personal`, `Operational`, `Commercial`, `Security`, `Workforce`.
 
 ---
 
-## 2. Run it
+## 2. Restore it
 
 ```bash
 cd airport-database
@@ -40,8 +41,12 @@ docker run -d --name airport-sql -p 14333:1433 \
   -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Airport#2026!Demo' \
   -e MSSQL_PID=Developer mcr.microsoft.com/mssql/server:2019-latest
 
-./run_all.sh
+./db/restore.sh
 ```
+
+`restore.sh` restores `AirportDB` from the TDE-encrypted backup, then recreates
+the demo logins and the server-side audit objects. Running it again resets the
+database to its seed state.
 
 Open a session:
 
@@ -50,14 +55,9 @@ docker exec -it airport-sql /opt/mssql-tools18/bin/sqlcmd \
   -S localhost -U sa -P 'Airport#2026!Demo' -C
 ```
 
-Reset everything (drops the database and rebuilds):
-
-```bash
-./db/restore.sh
-```
-
-All demo logins use `Airport#2026!Demo`. The password is in clear text in the scripts —
-local container only.
+Or connect a client such as DBeaver to `localhost:14333`, database `AirportDB`,
+with one of the demo logins (`db/README.md` lists them). All demo logins use
+`Airport#2026!Demo` — local container only.
 
 ---
 
@@ -200,18 +200,15 @@ audit reader. `DENY SELECT` on `Person`, `Passport`, `Passenger`, `Ticket`, `Emp
 
 ## 6. Tests
 
-```bash
-docker exec -i airport-sql /opt/mssql-tools18/bin/sqlcmd \
-  -S localhost -U sa -P 'Airport#2026!Demo' -C -b -I -f 65001 < sql/06_tests.sql
-```
+The test suite runs 36 checks against the restored database, grouped by role:
+passenger (own rows), agent (assigned flights, ban flag, check-in), coordinator
+(aggregates only), security officer (unmasked, no delete), HR (workforce, no
+passports), DBA (no business data, audit reader), masking, and platform state
+(22 tables, TDE encrypted, audits enabled, backup on disk).
 
-36 checks, grouped by role: passenger (own rows), agent (assigned flights, ban flag,
-check-in), coordinator (aggregates only), security officer (unmasked, no delete), HR
-(workforce, no passports), DBA (no business data, audit reader), masking, and platform
-state (22 tables, TDE encrypted, audits enabled, backup on disk).
-
-Expected result: 36 lines `PASS`, no `FAIL`. The output of the last run is in
-`docs/test_results.txt`.
+The result of the last full run is in `docs/test_results.txt`: 36 lines `PASS`,
+no `FAIL`. The checks can be replayed one by one from a client by connecting as
+each demo login — `db/README.md` gives a few of them.
 
 ---
 
