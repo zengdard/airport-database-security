@@ -22,6 +22,7 @@ Three things live here:
 | `slides/Airport_Database_Part1_EN.pptx` | Editable, 27 slides, 16:9, speaker notes embedded |
 | `slides/Airport_Database_Part1_EN.pdf` | Flat version for review or a backup laptop |
 | `slides/Speaker_Notes_EN.md` | Speaker notes with timing, readable on a phone |
+| `slides/Testing_Recovery_Backup_examples.pptx` | Three example slides (testing, backup, recovery) to insert into the deck (PDF alongside) |
 
 | Part | Time | Slides |
 |---|---|---|
